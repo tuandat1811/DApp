@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Chalkboard } from '@/components/chalkboard';
+import { SceneHeader } from '@/components/scene-header';
 import { Chip } from '@/components/chip';
 import { Divider } from '@/components/divider';
 import { TextField } from '@/components/form';
@@ -30,7 +30,7 @@ export default function DiscoverScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Chalkboard title="Khám phá" subtitle="Hôm nay nấu gì với đồ trong tủ?" />
+          <SceneHeader title="Khám phá" subtitle="Hôm nay nấu gì với đồ trong tủ?" />
           <OwnRecipes recipes={data.recipes} />
           <OnlineRecipes ingredients={data.ingredients} />
           <LinkImport />

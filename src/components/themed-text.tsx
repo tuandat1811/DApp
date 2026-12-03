@@ -21,19 +21,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
   },
-  /** Chalk handwriting, for chalkboard titles only. */
+  /** Page titles on the header panel. */
   display: {
     fontFamily: Fonts.display,
-    fontSize: 44,
-    lineHeight: 52,
+    fontSize: 36,
+    lineHeight: 44,
   },
   title: {
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Fonts.display,
     fontSize: 28,
     lineHeight: 36,
   },
   subtitle: {
-    fontFamily: Fonts.bodySemiBold,
+    fontFamily: Fonts.displaySemiBold,
     fontSize: 20,
     lineHeight: 28,
   },

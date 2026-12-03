@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ChalkButton, Chalkboard } from '@/components/chalkboard';
+import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Chip } from '@/components/chip';
 import { TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
@@ -36,10 +36,10 @@ export default function RecipesScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <Chalkboard
+        <SceneHeader
           title="Công thức"
           subtitle={all.length > 0 ? `${all.length} món trong sổ` : 'Sổ công thức đang trống'}
-          actions={<ChalkButton label="+ Thêm" filled onPress={openEditor} />}
+          actions={<HeaderButton label="+ Thêm" filled onPress={openEditor} />}
         />
 
         {all.length > 0 && (

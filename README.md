@@ -8,7 +8,7 @@ Xây bằng **Expo SDK 58** + **Expo Router**, dữ liệu lưu trên máy bằn
 
 | Tab | Trạng thái |
 |---|---|
-| Việc cần làm | ✅ Thêm, sửa (chạm vào tên), tick xong, dời sang mai, xoá, chuyển ngày. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
+| Việc cần làm | ✅ Thêm, tick xong, xoá, xem theo ngày. Chạm vào một việc để mở chi tiết: sửa tên, chuyển sang ngày khác (Hôm nay, Ngày mai, Cuối tuần, Tuần sau hoặc chọn ngày) hoặc xoá. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
 | Tủ lạnh | ✅ Thêm, sửa, xoá đồ trong ngăn mát, ngăn đá và tủ bếp, kèm số lượng, đơn vị và hạn sử dụng. Gợi ý tên từ nguyên liệu đã có. Cảnh báo món sắp hết hạn (≤ 3 ngày) và đã hết hạn, kèm bộ lọc theo vị trí. |
 | Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Có nút đưa nguyên liệu còn thiếu vào Việc cần làm hôm nay. |
 | Khám phá | ✅ Xếp các món trong sổ theo số nguyên liệu còn thiếu so với tủ, ưu tiên món dùng đồ sắp hết hạn. Gợi ý món trên mạng (TheMealDB) theo từng nguyên liệu trong tủ hoặc theo tên món, xem trước rồi lưu vào sổ. Nhập công thức từ link trang web. |
@@ -49,15 +49,14 @@ src/
 2. Chạy `npm run db:generate` để sinh migration mới trong `src/db/migrations/`.
 3. Mở lại app: migration tự chạy lúc khởi động (`useMigrations` trong `src/app/_layout.tsx`).
 
-## Giao diện: "Chill Coffee Shop"
+## Giao diện: "Night desk"
 
-Màu và font nằm ở `src/constants/theme.ts`.
+Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy. Màu và font nằm ở `src/constants/theme.ts`.
 
-- **Bảng phấn**: mỗi màn hình mở đầu bằng một bảng phấn quán cà phê, có khung gỗ (`src/components/chalkboard.tsx`). Đây là điểm nhấn duy nhất, các phần còn lại giữ đơn giản.
-- **Màu sáng (ban ngày)**: nền giấy kraft `#E9DCC6`, thẻ màu sữa `#FBF6EE`, nút màu espresso `#4A2C1D`.
-- **Màu tối ("sau giờ đóng cửa")**: nền rang đậm `#1C1512`, nút màu caramel `#D9A066`.
-- **Màu trạng thái**: matcha = đã xong, đỏ cherry = hết hạn hoặc xoá, caramel = sắp hết hạn.
-- **Font**: Patrick Hand (chữ phấn, chỉ dùng cho tiêu đề trên bảng) và Be Vietnam Pro (chữ nội dung). Cả hai đều hỗ trợ đầy đủ dấu tiếng Việt và được tải trong `src/app/_layout.tsx`.
+- **Bảng đầu trang**: mỗi màn hình mở đầu bằng một ô cửa sổ đêm màu tím than, có dây đèn nháy võng xuống và một mẩu băng dính washi màu oải hương (`src/components/scene-header.tsx`). Đây là điểm nhấn duy nhất, các phần còn lại giữ đơn giản.
+- **Màu sáng (hoàng hôn)**: nền kem `#FBF2E8`, thẻ `#FFFAF4`, chữ tím mận `#2E2541`, nút màu đất nung `#B5502F`.
+- **Màu tối (đêm khuya)**: nền tím đậm `#1A1630`, thẻ `#241F3E`, chữ oải hương nhạt, nút màu đào ánh đèn `#FFB48A`.
+- **Font**: Baloo 2 (tiêu đề, chữ tròn) và Nunito (chữ nội dung). Cả hai đều hỗ trợ dấu tiếng Việt và được tải trong `src/app/_layout.tsx`.
 
 ## Ghi chú kỹ thuật
 

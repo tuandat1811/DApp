@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ChalkButton, Chalkboard } from '@/components/chalkboard';
+import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Chip } from '@/components/chip';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
@@ -54,10 +54,10 @@ export default function FridgeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <Chalkboard
+        <SceneHeader
           title="Tủ lạnh"
           subtitle={items.length > 0 ? `${items.length} món đang có` : 'Chưa có gì trong tủ'}
-          actions={<ChalkButton label="+ Thêm" filled onPress={() => setEditing('new')} />}
+          actions={<HeaderButton label="+ Thêm" filled onPress={() => setEditing('new')} />}
         />
 
         {warning !== '' && (

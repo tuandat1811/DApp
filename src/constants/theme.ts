@@ -1,56 +1,62 @@
 /**
- * "Chill Coffee Shop" theme.
+ * "Night desk" theme: a cozy study corner under fairy lights.
  *
- * Light = the café by day: kraft-paper cups, milk-white cards, espresso.
- * Dark  = after closing: dark roast, caramel light.
- * Every screen opens with a chalkboard sign (see components/chalkboard.tsx), the one bold element.
+ * Light = the room at dusk: cream paper, plum ink, terracotta accent.
+ * Dark  = late night: deep violet, lavender text, peach lamp-light accent.
+ * Every screen opens with a night-window panel with a string of lights and a strip of washi
+ * tape (see components/scene-header.tsx), the one bold element.
  */
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    /** Kraft paper. */
-    background: '#E9DCC6',
-    /** Milk: cards, inputs, unselected chips. */
-    backgroundElement: '#FBF6EE',
-    /** Steamed milk: pressed / selected surfaces. */
-    backgroundSelected: '#EFE3D1',
-    /** Espresso. */
-    text: '#3A2418',
-    textSecondary: '#7A6150',
-    border: '#DCCDB8',
-    /** Main buttons and selected chips. */
-    accent: '#4A2C1D',
-    onAccent: '#F7EFE3',
-    /** Matcha: done. */
-    success: '#6E8B5E',
-    /** Coffee cherry: expired, delete. */
-    danger: '#B33A3A',
-    /** Caramel: expiring soon. */
-    warning: '#B8741F',
-    chalkboard: '#2F3B34',
-    chalk: '#F2EDE4',
-    chalkMuted: '#B9C2BA',
-    /** Wooden frame around the chalkboard. */
-    wood: '#8A5A3B',
+    /** Cream paper. */
+    background: '#FBF2E8',
+    /** Cards, inputs, unselected chips. */
+    backgroundElement: '#FFFAF4',
+    /** Pressed / selected surfaces. */
+    backgroundSelected: '#F4E5D7',
+    /** Plum ink. */
+    text: '#2E2541',
+    textSecondary: '#76697F',
+    border: '#EAD8C6',
+    /** Terracotta: main buttons and selected chips. */
+    accent: '#B5502F',
+    onAccent: '#FFFAF4',
+    success: '#3F7D5A',
+    danger: '#B23A3A',
+    /** Expiring soon. */
+    warning: '#B7701C',
+    /** The header's night window. */
+    scene: '#2E2541',
+    sceneText: '#F3ECFF',
+    sceneMuted: '#B3A9CF',
+    /** Fairy-light bulbs on the header. */
+    bulb: '#FFE6A8',
+    bulbAlt: '#FFB48A',
+    /** Washi tape and other lavender touches. */
+    tape: '#7F72C2',
   },
   dark: {
-    background: '#1C1512',
-    backgroundElement: '#2A201B',
-    backgroundSelected: '#3A2D26',
-    text: '#F1E6D8',
-    textSecondary: '#B8A391',
-    border: '#3F322A',
-    accent: '#D9A066',
-    onAccent: '#1C1512',
-    success: '#9DBB86',
-    danger: '#E0776B',
-    warning: '#E8B064',
-    chalkboard: '#25302A',
-    chalk: '#EFE9DF',
-    chalkMuted: '#A3AEA6',
-    wood: '#5C3B27',
+    background: '#1A1630',
+    backgroundElement: '#241F3E',
+    backgroundSelected: '#2F2852',
+    text: '#F3ECFF',
+    textSecondary: '#B3A9CF',
+    border: '#3B3463',
+    /** Peach lamp-light. */
+    accent: '#FFB48A',
+    onAccent: '#1A1630',
+    success: '#8FCBA4',
+    danger: '#F28B8B',
+    warning: '#F2C46D',
+    scene: '#2A2350',
+    sceneText: '#F3ECFF',
+    sceneMuted: '#B3A9CF',
+    bulb: '#FFE6A8',
+    bulbAlt: '#FFB48A',
+    tape: '#B0A3F5',
   },
 } as const;
 
@@ -58,12 +64,13 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 /** Font family names as registered by useFonts() in the root layout. */
 export const Fonts = {
-  /** Chalk handwriting. Only for chalkboard titles. */
-  display: 'PatrickHand_400Regular',
-  body: 'BeVietnamPro_400Regular',
-  bodyMedium: 'BeVietnamPro_500Medium',
-  bodySemiBold: 'BeVietnamPro_600SemiBold',
-  bodyBold: 'BeVietnamPro_700Bold',
+  /** Rounded display face for page titles and big numbers. */
+  display: 'Baloo2_700Bold',
+  displaySemiBold: 'Baloo2_600SemiBold',
+  body: 'Nunito_400Regular',
+  bodyMedium: 'Nunito_500Medium',
+  bodySemiBold: 'Nunito_600SemiBold',
+  bodyBold: 'Nunito_700Bold',
   mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
 } as const;
 
@@ -78,7 +85,7 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  card: 18,
+  card: 20,
   input: 14,
   pill: 999,
 } as const;

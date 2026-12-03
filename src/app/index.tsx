@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ChalkButton, Chalkboard } from '@/components/chalkboard';
+import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -55,14 +55,14 @@ export default function TodosScreen() {
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <Chalkboard
+          <SceneHeader
             title={relativeDayName(day, today)}
             subtitle={subtitle}
             actions={
               <>
-                <ChalkButton label="‹" accessibilityLabel="Ngày trước" onPress={() => setDay(addDays(day, -1))} />
-                {day !== today && <ChalkButton label="Hôm nay" filled onPress={() => setDay(today)} />}
-                <ChalkButton label="›" accessibilityLabel="Ngày sau" onPress={() => setDay(addDays(day, 1))} />
+                <HeaderButton label="‹" accessibilityLabel="Ngày trước" onPress={() => setDay(addDays(day, -1))} />
+                {day !== today && <HeaderButton label="Hôm nay" filled onPress={() => setDay(today)} />}
+                <HeaderButton label="›" accessibilityLabel="Ngày sau" onPress={() => setDay(addDays(day, 1))} />
               </>
             }
           />

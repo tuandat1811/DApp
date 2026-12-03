@@ -34,7 +34,7 @@ export default function AppTabs() {
 
       <NativeTabs.Trigger name="discover">
         <NativeTabs.Trigger.Label>Khám phá</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="cup.and.saucer" md="local_cafe" />
+        <NativeTabs.Trigger.Icon sf="sparkles" md="explore" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

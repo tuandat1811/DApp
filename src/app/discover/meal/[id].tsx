@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Chalkboard } from '@/components/chalkboard';
+import { SceneHeader } from '@/components/scene-header';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -89,7 +89,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
         />
       ) : null}
 
-      <Chalkboard title={meal.name} subtitle={[meal.category, meal.area].filter(Boolean).join(' · ') || undefined} />
+      <SceneHeader title={meal.name} subtitle={[meal.category, meal.area].filter(Boolean).join(' · ') || undefined} />
 
       <Pressable
         onPress={save}
@@ -143,7 +143,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
           <View key={index}>
             {index > 0 && <Divider />}
             <View style={styles.stepRow}>
-              <ThemedText type="display" style={[styles.stepNumber, { color: theme.wood }]}>
+              <ThemedText type="display" style={[styles.stepNumber, { color: theme.tape }]}>
                 {index + 1}
               </ThemedText>
               <ThemedText style={styles.flex}>{step}</ThemedText>
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   },
   stepNumber: {
     fontSize: 32,
-    lineHeight: 34,
+    lineHeight: 40,
     minWidth: 24,
   },
   pressed: {
