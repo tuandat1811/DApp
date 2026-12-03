@@ -6,9 +6,9 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
@@ -41,10 +41,10 @@ export default function AppTabs() {
 export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTriggerSlotProps) {
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+      <ThemedView type={isFocused ? 'accent' : 'backgroundElement'} style={styles.tabButtonView}>
+        <ThemedText
+          type={isFocused ? 'smallBold' : 'small'}
+          themeColor={isFocused ? 'onAccent' : 'textSecondary'}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -53,12 +53,18 @@ export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTrigg
 }
 
 export function CustomTabList(props: TabListProps) {
+  // Phones: no brand, tabs spread evenly. Wider screens: brand on the left.
+  const wide = useWindowDimensions().width >= 600;
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          DApp
-        </ThemedText>
+    <View {...props} style={[styles.tabListContainer, !wide && styles.tabListNarrow]}>
+      <ThemedView
+        type="backgroundElement"
+        style={[styles.innerContainer, !wide && styles.innerNarrow]}>
+        {wide && (
+          <ThemedText type="display" style={styles.brandText}>
+            DApp
+          </ThemedText>
+        )}
         {props.children}
       </ThemedView>
     </View>
@@ -86,8 +92,19 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
   },
+  tabListNarrow: {
+    padding: Spacing.two,
+  },
+  innerNarrow: {
+    paddingHorizontal: Spacing.two,
+    justifyContent: 'space-between',
+    flexWrap: 'nowrap',
+    gap: 0,
+  },
   brandText: {
     marginRight: 'auto',
+    fontSize: 26,
+    lineHeight: 30,
   },
   pressed: {
     opacity: 0.7,
@@ -95,6 +112,6 @@ const styles = StyleSheet.create({
   tabButtonView: {
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.pill,
   },
 });

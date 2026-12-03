@@ -1,17 +1,22 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
 
   return (
     <NativeTabs
       backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      indicatorColor={colors.backgroundSelected}
+      rippleColor={colors.backgroundSelected}
+      tintColor={colors.accent}
+      iconColor={{ default: colors.textSecondary, selected: colors.accent }}
+      labelStyle={{
+        default: { color: colors.textSecondary, fontFamily: Fonts.bodyMedium },
+        selected: { color: colors.text, fontFamily: Fonts.bodySemiBold },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Việc cần làm</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
@@ -29,7 +34,7 @@ export default function AppTabs() {
 
       <NativeTabs.Trigger name="discover">
         <NativeTabs.Trigger.Label>Khám phá</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="sparkles" md="explore" />
+        <NativeTabs.Trigger.Icon sf="cup.and.saucer" md="local_cafe" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

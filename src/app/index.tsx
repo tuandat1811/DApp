@@ -11,9 +11,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ChalkButton, Chalkboard } from '@/components/chalkboard';
+import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { TodoItem } from '@/features/todos/todo-item';
 import { addTodo, useTodosForDay } from '@/features/todos/todo-repository';
 import { useTheme } from '@/hooks/use-theme';
@@ -44,43 +46,45 @@ export default function TodosScreen() {
     setDraft('');
   };
 
+  const subtitle =
+    longDate(day) + (items.length > 0 ? ` · Xong ${doneCount}/${items.length}` : '');
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={styles.header}>
-            <View style={styles.flex}>
-              <ThemedText type="subtitle">{relativeDayName(day, today)}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {longDate(day)}
-                {items.length > 0 && ` · Xong ${doneCount}/${items.length}`}
-              </ThemedText>
-            </View>
-            <View style={styles.dayNav}>
-              <NavButton label="‹" accessibilityLabel="Ngày trước" onPress={() => setDay(addDays(day, -1))} />
-              {day !== today && (
-                <NavButton label="Hôm nay" onPress={() => setDay(today)} />
-              )}
-              <NavButton label="›" accessibilityLabel="Ngày sau" onPress={() => setDay(addDays(day, 1))} />
-            </View>
-          </View>
+          <Chalkboard
+            title={relativeDayName(day, today)}
+            subtitle={subtitle}
+            actions={
+              <>
+                <ChalkButton label="‹" accessibilityLabel="Ngày trước" onPress={() => setDay(addDays(day, -1))} />
+                {day !== today && <ChalkButton label="Hôm nay" filled onPress={() => setDay(today)} />}
+                <ChalkButton label="›" accessibilityLabel="Ngày sau" onPress={() => setDay(addDays(day, 1))} />
+              </>
+            }
+          />
 
           <FlatList
             data={items}
             keyExtractor={(t) => String(t.id)}
+            ItemSeparatorComponent={Divider}
             renderItem={({ item }) => <TodoItem todo={item} day={day} today={today} />}
             keyboardShouldPersistTaps="handled"
-            style={styles.flex}
+            style={styles.list}
+            contentContainerStyle={
+              items.length > 0 && [styles.card, { backgroundColor: theme.backgroundElement }]
+            }
             ListEmptyComponent={
               <ThemedText themeColor="textSecondary" style={styles.empty}>
-                Chưa có việc nào. Thêm việc đầu tiên ở bên dưới.
+                Chưa có việc nào cho ngày này. Thêm việc ở ô bên dưới.
               </ThemedText>
             }
           />
 
-          <View style={[styles.composer, { borderColor: theme.border }]}>
+          <View style={styles.composer}>
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -89,7 +93,10 @@ export default function TodosScreen() {
               placeholder="Thêm việc cần làm…"
               placeholderTextColor={theme.textSecondary}
               returnKeyType="done"
-              style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+              style={[
+                styles.input,
+                { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              ]}
             />
             <Pressable
               onPress={submit}
@@ -100,7 +107,7 @@ export default function TodosScreen() {
                 { backgroundColor: theme.accent },
                 (!draft.trim() || pressed) && styles.dimmed,
               ]}>
-              <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
+              <ThemedText type="smallBold" themeColor="onAccent">
                 Thêm
               </ThemedText>
             </Pressable>
@@ -108,29 +115,6 @@ export default function TodosScreen() {
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
-  );
-}
-
-function NavButton({
-  label,
-  onPress,
-  accessibilityLabel,
-}: {
-  label: string;
-  onPress: () => void;
-  accessibilityLabel?: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => pressed && styles.dimmed}>
-      <ThemedView type="backgroundElement" style={styles.navButton}>
-        <ThemedText type="smallBold">{label}</ThemedText>
-      </ThemedView>
-    </Pressable>
   );
 }
 
@@ -143,51 +127,43 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     maxWidth: MaxContentWidth,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
     paddingBottom: BottomTabInset,
   },
   flex: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingTop: Spacing.four,
-    paddingBottom: Spacing.two,
+  list: {
+    flex: 1,
+    marginTop: Spacing.three,
   },
-  dayNav: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  navButton: {
-    minWidth: 36,
-    height: 36,
-    paddingHorizontal: Spacing.two,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+  card: {
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.three,
   },
   empty: {
     textAlign: 'center',
     marginTop: Spacing.six,
+    paddingHorizontal: Spacing.four,
   },
   composer: {
     flexDirection: 'row',
     gap: Spacing.two,
     paddingVertical: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   input: {
     flex: 1,
+    fontFamily: Fonts.body,
     fontSize: 16,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.input,
+    borderWidth: 1,
   },
   addButton: {
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.input,
     justifyContent: 'center',
   },
   dimmed: {

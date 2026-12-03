@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import type { Todo } from '@/db/schema';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, shortDate, type DateKey } from '@/lib/date';
@@ -32,7 +32,7 @@ export function TodoItem({ todo, day, today }: Props) {
   };
 
   return (
-    <View style={[styles.row, { borderColor: theme.border }]}>
+    <View style={styles.row}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: todo.done }}
@@ -41,11 +41,11 @@ export function TodoItem({ todo, day, today }: Props) {
         onPress={() => toggleTodo(todo, today)}
         style={[
           styles.checkbox,
-          { borderColor: todo.done ? theme.accent : theme.textSecondary },
-          todo.done && { backgroundColor: theme.accent },
+          { borderColor: todo.done ? theme.success : theme.textSecondary },
+          todo.done && { backgroundColor: theme.success },
         ]}>
         {todo.done && (
-          <ThemedText style={[styles.checkmark, { color: theme.onAccent }]}>✓</ThemedText>
+          <ThemedText style={[styles.checkmark, { color: theme.background }]}>✓</ThemedText>
         )}
       </Pressable>
 
@@ -106,7 +106,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     paddingVertical: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   checkbox: {
     width: 24,
@@ -117,9 +116,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkmark: {
+    fontFamily: Fonts.bodyBold,
     fontSize: 14,
     lineHeight: 16,
-    fontWeight: 700,
   },
   body: {
     flex: 1,
@@ -129,9 +128,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   input: {
+    fontFamily: Fonts.body,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: 500,
     padding: 0,
   },
   action: {

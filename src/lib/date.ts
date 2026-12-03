@@ -22,7 +22,12 @@ export function addDays(key: DateKey, days: number): DateKey {
   return toDateKey(date);
 }
 
-const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: DateKey, to: DateKey): number {
+  return Math.round((fromDateKey(to).getTime() - fromDateKey(from).getTime()) / 86_400_000);
+}
+
+const WEEKDAYS =['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
 /** "Hôm nay", "Ngày mai", "Hôm qua", or the weekday name. */
 export function relativeDayName(key: DateKey, today: DateKey = todayKey()): string {
