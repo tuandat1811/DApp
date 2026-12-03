@@ -13,6 +13,7 @@ export default function DiscoverLayout() {
       }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="meal/[id]" />
+      <Stack.Screen name="import" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

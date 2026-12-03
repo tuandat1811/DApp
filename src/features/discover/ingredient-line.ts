@@ -21,7 +21,20 @@ const UNITS = [
   'muỗng', 'thìa', 'quả', 'trái', 'củ', 'cái', 'con', 'chén', 'bát', 'gói', 'hộp', 'bó', 'nhánh',
   'tép', 'lát', 'miếng', 'cây', 'lon', 'chai', 'nắm',
   'cloves', 'clove', 'slices', 'slice', 'pinch', 'cans', 'can', 'pieces', 'piece',
+  'ribs', 'rib', 'stalks', 'stalk', 'sprigs', 'sprig',
 ].sort((a, b) => b.length - a.length);
+
+/** Units that English recipes put after the name: "3 garlic cloves", "2 celery stalks". */
+const TRAILING_UNITS = new Set(['cloves', 'clove', 'stalks', 'stalk', 'sprigs', 'sprig', 'slices', 'slice']);
+
+/** A price somewhere in a note, as budget recipe sites write them: "$0.99", "$6.21*". */
+const PRICE = /\s*,?\s*[$€£]\s?\d+(?:[.,]\d+)?\**/g;
+
+/** The note without prices; null if nothing else was in it. */
+function cleanNote(note: string | null): string | null {
+  if (!note) return null;
+  return note.replace(PRICE, '').replace(/^[\s,]+|[\s,]+$/g, '') || null;
+}
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const UNIT_PATTERN = new RegExp(`^(${UNITS.map(escape).join('|')})(?=\\s|$|\\.)\\.?\\s*`, 'iu');
@@ -92,13 +105,25 @@ export function parseIngredientLine(line: string): ParsedIngredient {
     }
   }
 
-  const { quantity, unit, rest } = parseAmount(text, { unitNeedsQuantity: true });
+  note = cleanNote(note);
+
+  const parsed = parseAmount(text, { unitNeedsQuantity: true });
+  const { quantity } = parsed;
+  let { unit, rest } = parsed;
   if (quantity == null) {
     // Name first, amount after: "gừng 1 nhánh", "thịt bò 300g".
     const trailing = text.match(TRAILING_AMOUNT);
     if (trailing) {
       const amount = parseAmount(trailing[1]);
       return { name: text.slice(0, trailing.index).trim(), quantity: amount.quantity, unit: amount.unit, note };
+    }
+  } else if (unit == null) {
+    // "3 garlic cloves": the unit comes after the name.
+    const words = rest.split(' ');
+    const last = words[words.length - 1]?.toLowerCase();
+    if (words.length > 1 && TRAILING_UNITS.has(last)) {
+      unit = last;
+      rest = words.slice(0, -1).join(' ');
     }
   }
   const name = rest.replace(/^(of|cái|của)\s+/i, '').trim();

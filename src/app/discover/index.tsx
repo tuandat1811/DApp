@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SceneHeader } from '@/components/scene-header';
@@ -12,7 +12,11 @@ import { TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { fetchRecipeFromLink, importedToRecipeInput } from '@/features/discover/import-from-link';
+import {
+  fetchRecipeFromLink,
+  importedToRecipeInput,
+  PageBlockedError,
+} from '@/features/discover/import-from-link';
 import { mealsByIngredient, searchMeals, type MealSummary } from '@/features/discover/mealdb';
 import { useSuggestions, type CookableRecipe } from '@/features/discover/suggestions';
 import { displayName } from '@/features/ingredients/ingredient-repository';
@@ -229,6 +233,11 @@ function LinkImport() {
       setLink('');
       router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, { withAnchor: true });
     } catch (err) {
+      if (err instanceof PageBlockedError && Platform.OS !== 'web') {
+        // The site turned the app away; open it in the in-app browser instead.
+        router.push({ pathname: '/discover/import', params: { url: err.url } });
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Không nhập được công thức.');
     } finally {
       setBusy(false);

@@ -2,7 +2,21 @@ import { Platform } from 'react-native';
 
 import type { RecipeInput } from '@/features/recipes/recipe-repository';
 
+import { toVietnameseIngredient } from './ingredient-dictionary';
 import { parseRecipePage, type ImportedRecipe } from './recipe-page';
+
+/**
+ * The site would not hand the page to the app (an error status such as Cloudflare's 403, or
+ * no answer). On the phone the page can still be opened in the in-app browser instead.
+ */
+export class PageBlockedError extends Error {
+  constructor(
+    message: string,
+    readonly url: string,
+  ) {
+    super(message);
+  }
+}
 
 /** Downloads a recipe page and reads its recipe data. Throws an Error with a message for people. */
 export async function fetchRecipeFromLink(link: string): Promise<{ recipe: ImportedRecipe; url: string }> {
@@ -19,14 +33,20 @@ export async function fetchRecipeFromLink(link: string): Promise<{ recipe: Impor
   let html: string;
   try {
     const res = await fetch(url.toString(), { headers: { Accept: 'text/html' } });
-    if (!res.ok) throw new Error(`Trang trả về lỗi ${res.status}.`);
+    if (!res.ok) {
+      throw new PageBlockedError(
+        `Trang trả về lỗi ${res.status}, có thể do trang chặn tải tự động.`,
+        url.toString(),
+      );
+    }
     html = await res.text();
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith('Trang trả về')) throw err;
-    throw new Error(
+    if (err instanceof PageBlockedError) throw err;
+    throw new PageBlockedError(
       Platform.OS === 'web'
         ? 'Không tải được trang. Trên bản web, đa số trang web chặn việc tải từ trình duyệt. Hãy nhập trên app điện thoại.'
         : 'Không tải được trang. Kiểm tra kết nối mạng và đường link.',
+      url.toString(),
     );
   }
 
@@ -44,7 +64,12 @@ export function importedToRecipeInput(recipe: ImportedRecipe, url: string): Reci
     servings: recipe.servings,
     prepMinutes: recipe.prepMinutes,
     cookMinutes: recipe.cookMinutes,
-    ingredients: recipe.ingredients.map((i) => ({ ...i, optional: false })),
+    // English names become Vietnamese where the dictionary knows them, to match the fridge.
+    ingredients: recipe.ingredients.map((i) => ({
+      ...i,
+      name: toVietnameseIngredient(i.name),
+      optional: false,
+    })),
     steps: recipe.steps,
     origin: { source: 'url', externalId: null, sourceUrl: url, imageUri: recipe.imageUrl },
   };

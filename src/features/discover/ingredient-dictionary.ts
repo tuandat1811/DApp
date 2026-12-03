@@ -62,7 +62,28 @@ export function toMealDbIngredient(vietnameseName: string): string | null {
   return byVi.get(foldText(vietnameseName))?.en[0] ?? null;
 }
 
-/** "Chicken Breast" → "thịt gà"; unknown names come back unchanged. */
+/** Words that describe an ingredient without changing what it is. */
+const DESCRIPTORS = new Set([
+  'fresh', 'dried', 'dry', 'large', 'medium', 'small', 'yellow', 'white', 'boneless', 'skinless',
+  'raw', 'whole', 'ground', 'chopped', 'minced', 'extra', 'virgin', 'freshly', 'cracked', 'uncooked',
+]);
+
+function lookupEn(name: string) {
+  const key = name.trim().toLowerCase();
+  return byEn.get(key) ?? (key.endsWith('s') ? byEn.get(key.slice(0, -1)) : undefined) ?? byEn.get(key + 's');
+}
+
+/**
+ * "Chicken Breast" → "thịt gà"; also matches after dropping
+ * describing words ("medium yellow onion" → "hành tây"). Unknown names come back unchanged.
+ */
 export function toVietnameseIngredient(englishName: string): string {
-  return byEn.get(englishName.trim().toLowerCase())?.vi[0] ?? englishName.trim();
+  const exact = lookupEn(englishName);
+  if (exact) return exact.vi[0];
+  const core = englishName
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w && !DESCRIPTORS.has(w))
+    .join(' ');
+  return (core && lookupEn(core)?.vi[0]) ?? englishName.trim();
 }

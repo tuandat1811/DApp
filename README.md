@@ -73,7 +73,8 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 
 - **TheMealDB** (`themealdb.com`): miễn phí, không cần tài khoản hay API key, nội dung bằng tiếng Anh. API chỉ tìm được theo **một** nguyên liệu mỗi lần, nên app cho chọn nguyên liệu trong tủ (món sắp hết hạn xếp trước, có dấu ⏳).
 - **Từ điển Việt ↔ Anh** (`src/features/discover/ingredient-dictionary.ts`): khoảng 40 nguyên liệu phổ biến. Nguyên liệu trong tủ chỉ hiện làm gợi ý khi có trong từ điển. Khi lưu món, tên nguyên liệu được đổi sang tiếng Việt (nếu biết) để khớp với tủ lạnh. Thêm cặp mới vào từ điển nếu thiếu.
-- **Nhập từ link**: đọc dữ liệu công thức schema.org (JSON-LD) mà hầu hết trang ẩm thực nhúng sẵn. **Chỉ chạy được trên app điện thoại**: trên bản web, trình duyệt chặn việc tải trang khác (CORS) và app báo lỗi rõ ràng.
+- **Nhập từ link**: đọc dữ liệu công thức schema.org (JSON-LD) mà hầu hết trang ẩm thực nhúng sẵn. App tải trang trực tiếp trước. Nếu trang chặn (ví dụ Cloudflare trả 403, như Budget Bytes), app mở trang trong **trình duyệt trong app** (`react-native-webview`, màn hình `src/app/discover/import.tsx`): trang tải như trình duyệt thường, bạn tự qua bước xác minh nếu có, rồi app đọc công thức từ trang đang mở. **Chỉ chạy trên app điện thoại**: bản web bị trình duyệt chặn (CORS).
+- Khi nhập, giá tiền trong ngoặc ("$0.99") bị bỏ, đơn vị đứng sau tên ("3 garlic cloves") được tách ra, và tên tiếng Anh được đổi sang tiếng Việt nếu từ điển biết ("medium yellow onion" → hành tây).
 - Món đã lưu từ TheMealDB được nhận ra qua `external_id`, nên không bị lưu hai lần.
 
 ## Kiểm tra
