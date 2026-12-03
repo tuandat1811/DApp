@@ -17,6 +17,7 @@ export default function RecipesLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="[id]" />
       <Stack.Screen name="editor" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="cook" options={{ presentation: 'fullScreenModal' }} />
     </Stack>
   );
 }

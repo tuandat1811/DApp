@@ -27,6 +27,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="refrigerator" md="kitchen" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="shopping">
+        <NativeTabs.Trigger.Label>Đi chợ</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="cart" md="shopping_cart" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="recipes">
         <NativeTabs.Trigger.Label>Công thức</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="book" md="menu_book" />

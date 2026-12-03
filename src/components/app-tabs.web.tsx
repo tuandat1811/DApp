@@ -27,6 +27,9 @@ export default function AppTabs() {
           <TabTrigger name="fridge" href="/fridge" asChild>
             <TabButton>Tủ lạnh</TabButton>
           </TabTrigger>
+          <TabTrigger name="shopping" href="/shopping" asChild>
+            <TabButton>Đi chợ</TabButton>
+          </TabTrigger>
           <TabTrigger name="recipes" href={RECIPES_HOME} asChild>
             <TabButton>Công thức</TabButton>
           </TabTrigger>
@@ -41,9 +44,12 @@ export default function AppTabs() {
 
 // `ref` is dropped: its type from TabTrigger does not match Pressable's, and nothing needs it.
 export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTriggerSlotProps) {
+  const narrow = useWindowDimensions().width < 600;
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView type={isFocused ? 'accent' : 'backgroundElement'} style={styles.tabButtonView}>
+      <ThemedView
+        type={isFocused ? 'accent' : 'backgroundElement'}
+        style={[styles.tabButtonView, narrow && styles.tabButtonNarrow]}>
         <ThemedText
           type={isFocused ? 'smallBold' : 'small'}
           themeColor={isFocused ? 'onAccent' : 'textSecondary'}>
@@ -110,6 +116,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  tabButtonNarrow: {
+    paddingHorizontal: Spacing.two,
   },
   tabButtonView: {
     paddingVertical: Spacing.one,

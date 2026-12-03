@@ -10,7 +10,8 @@ Xây bằng **Expo SDK 58** + **Expo Router**, dữ liệu lưu trên máy bằn
 |---|---|
 | Việc cần làm | ✅ Thêm, tick xong, xoá, xem theo ngày. Chạm vào một việc để mở chi tiết: sửa tên, chuyển sang ngày khác (Hôm nay, Ngày mai, Cuối tuần, Tuần sau hoặc chọn ngày) hoặc xoá. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
 | Tủ lạnh | ✅ Thêm, sửa, xoá đồ trong ngăn mát, ngăn đá và tủ bếp, kèm số lượng, đơn vị và hạn sử dụng. Gợi ý tên từ nguyên liệu đã có. Cảnh báo món sắp hết hạn (≤ 3 ngày) và đã hết hạn, kèm bộ lọc theo vị trí. |
-| Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Có nút đưa nguyên liệu còn thiếu vào Việc cần làm hôm nay. |
+| Đi chợ | ✅ Danh sách đi chợ: gõ tự nhiên ("500 g thịt bò"), cùng nguyên liệu thì tự cộng dồn (kể cả g ↔ kg, ml ↔ l). Tick món đã mua, rồi bấm "Cất vào tủ lạnh" để chuyển cả loạt vào tủ. |
+| Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Nút đưa nguyên liệu còn thiếu vào Đi chợ. **Chế độ nấu**: từng bước một, chữ to, màn hình không tắt. **Đã nấu**: trừ nguyên liệu đã dùng khỏi tủ (đồ sắp hết hạn bị trừ trước), có thể chỉnh từng món trước khi lưu. |
 | Khám phá | ✅ Xếp các món trong sổ theo số nguyên liệu còn thiếu so với tủ, ưu tiên món dùng đồ sắp hết hạn. Gợi ý món trên mạng (TheMealDB) theo từng nguyên liệu trong tủ hoặc theo tên món, xem trước rồi lưu vào sổ. Nhập công thức từ link trang web. |
 
 ## Chạy app
@@ -32,7 +33,8 @@ src/
   features/todos/       # màn hình to-do: truy vấn dữ liệu + item
   features/pantry/      # tủ lạnh: truy vấn, form thêm/sửa, tính hạn sử dụng
   features/ingredients/ # tìm / tạo nguyên liệu chuẩn hoá (dùng chung cho tủ lạnh và công thức)
-  features/recipes/     # công thức: truy vấn (kèm so khớp với tủ lạnh), lưu, xoá
+  features/recipes/     # công thức: truy vấn (kèm so khớp với tủ lạnh), lưu, xoá, trừ tủ khi "Đã nấu"
+  features/shopping/    # danh sách đi chợ: thêm / cộng dồn, cất vào tủ
   app/recipes/          # tab Công thức có stack riêng: danh sách → chi tiết [id] → editor
   app/discover/         # tab Khám phá: gợi ý → xem trước món trên mạng (meal/[id])
   features/discover/    # TheMealDB, nhập từ link (JSON-LD), tách dòng nguyên liệu, từ điển Việt ↔ Anh, xếp hạng gợi ý
@@ -41,6 +43,7 @@ src/
     client.ts           # mở database (openDb / getDb)
     migrations/         # do drizzle-kit sinh ra — đừng sửa tay
   lib/date.ts           # ngày dạng "YYYY-MM-DD" theo giờ máy
+  lib/units.ts          # quy đổi đơn vị cùng loại (g/kg, ml/l)
 ```
 
 ## Đổi schema database

@@ -12,10 +12,10 @@ import { TopBar } from '@/components/top-bar';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { displayName } from '@/features/ingredients/ingredient-repository';
 import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
-import { addTodo } from '@/features/todos/todo-repository';
+import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RECIPES_HOME } from '@/features/recipes/routes';
+import { addShoppingItem } from '@/features/shopping/shopping-repository';
 import { useTheme } from '@/hooks/use-theme';
-import { todayKey } from '@/lib/date';
 import { formatMinutes, formatQuantity } from '@/lib/number';
 
 export default function RecipeScreen() {
@@ -42,7 +42,10 @@ export default function RecipeScreen() {
 
 function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   const theme = useTheme();
-  const [addedToTodo, setAddedToTodo] = useState(false);
+  const [addedToShopping, setAddedToShopping] = useState(false);
+  const [cookedOpen, setCookedOpen] = useState(false);
+  /** Shown after "Đã nấu": how many fridge items changed. */
+  const [cookedNotice, setCookedNotice] = useState<number | null>(null);
 
   const meta = [
     recipe.servings ? `${recipe.servings} người` : '',
@@ -53,10 +56,11 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   const required = recipe.ingredients.filter((i) => !i.optional);
   const missing = required.filter((i) => !i.inPantry);
 
-  const addMissingToTodo = async () => {
-    const names = missing.map((i) => displayName(i.name)).join(', ');
-    await addTodo(`Mua cho món ${recipe.title}: ${names}`, todayKey());
-    setAddedToTodo(true);
+  const addMissingToShopping = async () => {
+    for (const i of missing) {
+      await addShoppingItem({ name: i.name, quantity: i.quantity, unit: i.unit, recipeId: recipe.id });
+    }
+    setAddedToShopping(true);
   };
 
   return (
@@ -95,6 +99,42 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
       {recipe.description ? (
         <ThemedText themeColor="textSecondary">{recipe.description}</ThemedText>
       ) : null}
+
+      <View style={styles.cookRow}>
+        {recipe.steps.length > 0 && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/recipes/cook', params: { id: String(recipe.id) } })}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.button, styles.flex, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
+            <ThemedText type="smallBold" themeColor="onAccent">
+              Bắt đầu nấu
+            </ThemedText>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={() => {
+            setCookedNotice(null);
+            setCookedOpen(true);
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.button,
+            styles.flex,
+            { borderWidth: 1, borderColor: theme.accent },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            Đã nấu
+          </ThemedText>
+        </Pressable>
+      </View>
+      {cookedNotice != null && (
+        <ThemedText type="small" style={{ color: theme.success }}>
+          {cookedNotice > 0
+            ? `Đã cập nhật ${cookedNotice} món trong tủ lạnh.`
+            : 'Đã ghi nhận, tủ lạnh giữ nguyên.'}
+        </ThemedText>
+      )}
 
       <Section
         title="Nguyên liệu"
@@ -147,18 +187,17 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
 
       {missing.length > 0 && (
         <Pressable
-          onPress={addMissingToTodo}
-          disabled={addedToTodo}
+          onPress={addedToShopping ? () => router.navigate('/shopping') : addMissingToShopping}
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.button,
-            { backgroundColor: addedToTodo ? theme.backgroundSelected : theme.accent },
+            { backgroundColor: addedToShopping ? theme.backgroundSelected : theme.accent },
             pressed && styles.pressed,
           ]}>
-          <ThemedText type="smallBold" themeColor={addedToTodo ? 'text' : 'onAccent'}>
-            {addedToTodo
-              ? 'Đã thêm vào Việc cần làm hôm nay'
-              : `Thêm ${missing.length} món còn thiếu vào Việc cần làm`}
+          <ThemedText type="smallBold" themeColor={addedToShopping ? 'text' : 'onAccent'}>
+            {addedToShopping
+              ? 'Đã thêm vào Đi chợ · Xem danh sách ›'
+              : `Thêm ${missing.length} món còn thiếu vào Đi chợ`}
           </ThemedText>
         </Pressable>
       )}
@@ -182,6 +221,17 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           ))
         )}
       </Section>
+
+      {cookedOpen && (
+        <CookedSheet
+          recipe={recipe}
+          onClose={() => setCookedOpen(false)}
+          onDone={(n) => {
+            setCookedOpen(false);
+            setCookedNotice(n);
+          }}
+        />
+      )}
 
       {recipe.sourceUrl ? (
         <Pressable onPress={() => Linking.openURL(recipe.sourceUrl!)} accessibilityRole="link">
@@ -286,6 +336,10 @@ const styles = StyleSheet.create({
     fontSize: 32,
     lineHeight: 40,
     minWidth: 24,
+  },
+  cookRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
   },
   button: {
     borderRadius: Radius.input,

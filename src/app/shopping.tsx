@@ -1,0 +1,315 @@
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Divider } from '@/components/divider';
+import { SceneHeader } from '@/components/scene-header';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { parseIngredientLine } from '@/features/discover/ingredient-line';
+import { displayName } from '@/features/ingredients/ingredient-repository';
+import {
+  addShoppingItem,
+  deleteShoppingItem,
+  putCheckedAway,
+  setShoppingChecked,
+  useShoppingList,
+  type ShoppingRow,
+} from '@/features/shopping/shopping-repository';
+import { useTheme } from '@/hooks/use-theme';
+import { formatQuantity } from '@/lib/number';
+
+export default function ShoppingScreen() {
+  const theme = useTheme();
+  const { data: items } = useShoppingList();
+  const [draft, setDraft] = useState('');
+  const [putAway, setPutAway] = useState<number | null>(null);
+
+  const toBuy = items.filter((i) => !i.checked);
+  const inBasket = items.filter((i) => i.checked);
+
+  const submit = async () => {
+    const line = draft.trim();
+    if (!line) return;
+    // "500 g thịt bò", "thịt bò 500g" and "hành lá" all work.
+    const parsed = parseIngredientLine(line);
+    await addShoppingItem({ name: parsed.name, quantity: parsed.quantity, unit: parsed.unit });
+    setDraft('');
+    setPutAway(null);
+  };
+
+  const putAwayAll = async () => {
+    setPutAway(await putCheckedAway());
+  };
+
+  const subtitle =
+    items.length === 0
+      ? 'Danh sách trống'
+      : toBuy.length === 0
+        ? 'Đã mua đủ'
+        : `Còn ${toBuy.length} món cần mua`;
+
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <SceneHeader title="Đi chợ" subtitle={subtitle} />
+
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled">
+            {putAway != null && putAway > 0 && (
+              <View style={[styles.notice, { backgroundColor: theme.backgroundElement, borderLeftColor: theme.success }]}>
+                <ThemedText type="small" style={{ color: theme.success }}>
+                  Đã cất {putAway} món vào tủ lạnh. Vào tab Tủ lạnh để thêm hạn sử dụng.
+                </ThemedText>
+              </View>
+            )}
+
+            {items.length === 0 ? (
+              <ThemedText themeColor="textSecondary" style={styles.empty}>
+                Chưa cần mua gì. Thêm món ở ô bên dưới, hoặc bấm &quot;Thêm món còn thiếu vào Đi chợ&quot;
+                trong một công thức.
+              </ThemedText>
+            ) : null}
+
+            {toBuy.length > 0 && (
+              <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                {toBuy.map((item, index) => (
+                  <View key={item.id}>
+                    {index > 0 && <Divider />}
+                    <ShoppingItemRow item={item} />
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {inBasket.length > 0 && (
+              <View style={styles.section}>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  Trong giỏ ({inBasket.length})
+                </ThemedText>
+                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                  {inBasket.map((item, index) => (
+                    <View key={item.id}>
+                      {index > 0 && <Divider />}
+                      <ShoppingItemRow item={item} />
+                    </View>
+                  ))}
+                </View>
+                <Pressable
+                  onPress={putAwayAll}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    { backgroundColor: theme.accent },
+                    pressed && styles.dimmed,
+                  ]}>
+                  <ThemedText type="smallBold" themeColor="onAccent">
+                    Cất {inBasket.length} món vào tủ lạnh
+                  </ThemedText>
+                </Pressable>
+              </View>
+            )}
+          </ScrollView>
+
+          <View style={styles.composer}>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              submitBehavior="submit"
+              placeholder="Thêm món, vd. 500 g thịt bò"
+              placeholderTextColor={theme.textSecondary}
+              returnKeyType="done"
+              style={[
+                styles.input,
+                { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              ]}
+            />
+            <Pressable
+              onPress={submit}
+              disabled={!draft.trim()}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.addButton,
+                { backgroundColor: theme.accent },
+                (!draft.trim() || pressed) && styles.dimmed,
+              ]}>
+              <ThemedText type="smallBold" themeColor="onAccent">
+                Thêm
+              </ThemedText>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+function ShoppingItemRow({ item }: { item: ShoppingRow }) {
+  const theme = useTheme();
+  const amount = formatQuantity(item.quantity, item.unit) || item.unit;
+
+  return (
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: item.checked }}
+        accessibilityLabel={item.name}
+        hitSlop={8}
+        onPress={() => setShoppingChecked(item.id, !item.checked)}
+        style={[
+          styles.checkbox,
+          { borderColor: item.checked ? theme.success : theme.textSecondary },
+          item.checked && { backgroundColor: theme.success },
+        ]}>
+        {item.checked && (
+          <ThemedText style={[styles.checkmark, { color: theme.background }]}>✓</ThemedText>
+        )}
+      </Pressable>
+
+      <Pressable
+        onPress={() => setShoppingChecked(item.id, !item.checked)}
+        accessibilityRole="button"
+        style={styles.body}>
+        <ThemedText
+          themeColor={item.checked ? 'textSecondary' : 'text'}
+          style={item.checked && styles.doneText}>
+          {displayName(item.name)}
+        </ThemedText>
+        {item.recipeTitle ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            cho món {item.recipeTitle}
+          </ThemedText>
+        ) : null}
+      </Pressable>
+
+      {amount ? (
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          {amount}
+        </ThemedText>
+      ) : null}
+
+      <Pressable
+        hitSlop={8}
+        onPress={() => deleteShoppingItem(item.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Bỏ ${item.name} khỏi danh sách`}
+        style={({ pressed }) => [styles.action, pressed && styles.dimmed]}>
+        <ThemedText type="small" themeColor="textSecondary">
+          ✕
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  safeArea: {
+    flex: 1,
+    maxWidth: MaxContentWidth,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: BottomTabInset,
+  },
+  flex: {
+    flex: 1,
+  },
+  list: {
+    flex: 1,
+    marginTop: Spacing.three,
+  },
+  listContent: {
+    gap: Spacing.three,
+  },
+  section: {
+    gap: Spacing.two,
+  },
+  card: {
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.three,
+  },
+  notice: {
+    borderRadius: Radius.input,
+    borderLeftWidth: 4,
+    padding: Spacing.three,
+  },
+  empty: {
+    textAlign: 'center',
+    marginTop: Spacing.six,
+    paddingHorizontal: Spacing.four,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkmark: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 14,
+    lineHeight: 16,
+  },
+  body: {
+    flex: 1,
+    paddingVertical: Spacing.three,
+  },
+  doneText: {
+    textDecorationLine: 'line-through',
+  },
+  action: {
+    paddingHorizontal: Spacing.one,
+  },
+  primaryButton: {
+    borderRadius: Radius.input,
+    paddingVertical: Spacing.three,
+    alignItems: 'center',
+  },
+  composer: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+  },
+  input: {
+    flex: 1,
+    fontFamily: Fonts.body,
+    fontSize: 16,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.input,
+    borderWidth: 1,
+  },
+  addButton: {
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.input,
+    justifyContent: 'center',
+  },
+  dimmed: {
+    opacity: 0.5,
+  },
+});
