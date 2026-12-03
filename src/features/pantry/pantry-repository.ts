@@ -6,12 +6,6 @@ import { ingredients, pantryItems, type StorageLocation } from '@/db/schema';
 import { findOrCreateIngredient } from '@/features/ingredients/ingredient-repository';
 import type { DateKey } from '@/lib/date';
 
-export const LOCATION_LABELS: Record<StorageLocation, string> = {
-  fridge: 'Ngăn mát',
-  freezer: 'Ngăn đá',
-  pantry: 'Tủ bếp',
-};
-
 export type PantryInput = {
   name: string;
   quantity: number | null;

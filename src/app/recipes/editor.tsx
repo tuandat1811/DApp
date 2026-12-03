@@ -8,10 +8,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar, TopBarButton } from '@/components/top-bar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { deleteRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { formatDecimal, parseDecimal } from '@/lib/number';
 
 type IngredientDraft = { key: number; name: string; quantity: string; unit: string; note: string };
@@ -29,6 +30,8 @@ const parseCount = (text: string) => {
 
 export default function RecipeEditorScreen() {
   const theme = useTheme();
+  const t = useT();
+  const e = t.recipes.editor;
   const params = useLocalSearchParams<{ id?: string }>();
   const recipeId = params.id ? Number(params.id) : null;
 
@@ -57,7 +60,7 @@ export default function RecipeEditorScreen() {
         r.ingredients.length > 0
           ? r.ingredients.map((i) => ({
               key: nextKey++,
-              name: displayName(i.name),
+              name: ingredientLabel(i.name),
               quantity: i.quantity != null ? formatDecimal(i.quantity) : '',
               unit: i.unit ?? '',
               note: i.note ?? '',
@@ -146,10 +149,10 @@ export default function RecipeEditorScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
         <TopBar
-          leftLabel="Huỷ"
+          leftLabel={t.common.cancel}
           onLeft={close}
-          title={recipeId == null ? 'Công thức mới' : 'Sửa công thức'}
-          right={<TopBarButton label="Lưu" onPress={save} disabled={!valid || saving || !loaded} />}
+          title={recipeId == null ? e.newTitle : e.editTitle}
+          right={<TopBarButton label={t.common.save} onPress={save} disabled={!valid || saving || !loaded} />}
         />
         <KeyboardAvoidingView
           style={styles.flex}
@@ -158,54 +161,54 @@ export default function RecipeEditorScreen() {
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}>
-              <Field label="Tên món">
-                <TextField value={title} onChangeText={setTitle} placeholder="Ví dụ: Bò lúc lắc" autoFocus={recipeId == null} />
+              <Field label={e.name}>
+                <TextField value={title} onChangeText={setTitle} placeholder={e.namePlaceholder} autoFocus={recipeId == null} />
               </Field>
 
-              <Field label="Mô tả">
+              <Field label={e.description}>
                 <TextField
                   value={description}
                   onChangeText={setDescription}
-                  placeholder="Không bắt buộc"
+                  placeholder={t.common.optional}
                   multiline
                 />
               </Field>
 
               <View style={styles.numbers}>
                 <View style={styles.flex}>
-                  <Field label="Số người">
+                  <Field label={e.servings}>
                     <TextField value={servings} onChangeText={setServings} placeholder="2" keyboardType="number-pad" invalid={Number.isNaN(servingsValue)} />
                   </Field>
                 </View>
                 <View style={styles.flex}>
-                  <Field label="Sơ chế (phút)">
+                  <Field label={e.prepMinutes}>
                     <TextField value={prepMinutes} onChangeText={setPrepMinutes} placeholder="15" keyboardType="number-pad" invalid={Number.isNaN(prepValue)} />
                   </Field>
                 </View>
                 <View style={styles.flex}>
-                  <Field label="Nấu (phút)">
+                  <Field label={e.cookMinutes}>
                     <TextField value={cookMinutes} onChangeText={setCookMinutes} placeholder="30" keyboardType="number-pad" invalid={Number.isNaN(cookValue)} />
                   </Field>
                 </View>
               </View>
 
-              <Field label="Nguyên liệu">
+              <Field label={e.ingredients}>
                 {items.map((item) => (
                   <View key={item.key} style={[styles.group, { borderColor: theme.border }]}>
                     <View style={styles.row}>
                       <TextField
                         value={item.name}
                         onChangeText={(name) => updateItem(item.key, { name })}
-                        placeholder="Tên nguyên liệu"
+                        placeholder={e.ingredientName}
                         style={styles.flex}
                       />
-                      <RemoveButton onPress={() => removeItem(item.key)} label="Xoá nguyên liệu" />
+                      <RemoveButton onPress={() => removeItem(item.key)} label={e.removeIngredient} />
                     </View>
                     <View style={styles.row}>
                       <TextField
                         value={item.quantity}
                         onChangeText={(quantity) => updateItem(item.key, { quantity })}
-                        placeholder="Số lượng"
+                        placeholder={e.quantity}
                         keyboardType="decimal-pad"
                         invalid={badQuantityKeys.has(item.key)}
                         style={styles.quantity}
@@ -213,22 +216,22 @@ export default function RecipeEditorScreen() {
                       <TextField
                         value={item.unit}
                         onChangeText={(unit) => updateItem(item.key, { unit })}
-                        placeholder="Đơn vị"
+                        placeholder={e.unit}
                         style={styles.unit}
                       />
                       <TextField
                         value={item.note}
                         onChangeText={(note) => updateItem(item.key, { note })}
-                        placeholder="Ghi chú"
+                        placeholder={e.note}
                         style={styles.flex}
                       />
                     </View>
                   </View>
                 ))}
-                <AddButton label="+ Thêm nguyên liệu" onPress={() => setItems((l) => [...l, newIngredient()])} />
+                <AddButton label={e.addIngredient} onPress={() => setItems((l) => [...l, newIngredient()])} />
               </Field>
 
-              <Field label="Cách làm">
+              <Field label={e.steps}>
                 {steps.map((step, index) => (
                   <View key={step.key} style={styles.stepRow}>
                     <ThemedText type="display" style={[styles.stepNumber, { color: theme.tape }]}>
@@ -237,21 +240,21 @@ export default function RecipeEditorScreen() {
                     <TextField
                       value={step.text}
                       onChangeText={(text) => updateStep(step.key, text)}
-                      placeholder={index === 0 ? 'Ví dụ: Ướp thịt bò với tỏi, tiêu, dầu hào 15 phút' : 'Bước tiếp theo'}
+                      placeholder={index === 0 ? e.firstStepPlaceholder : e.nextStepPlaceholder}
                       multiline
                       style={styles.flex}
                     />
                     <View style={styles.stepActions}>
                       {index > 0 && (
-                        <Pressable onPress={() => moveStepUp(index)} hitSlop={6} accessibilityLabel="Đưa bước này lên trên">
+                        <Pressable onPress={() => moveStepUp(index)} hitSlop={6} accessibilityLabel={e.moveStepUp}>
                           <ThemedText type="smallBold" themeColor="textSecondary">↑</ThemedText>
                         </Pressable>
                       )}
-                      <RemoveButton onPress={() => removeStep(step.key)} label="Xoá bước" />
+                      <RemoveButton onPress={() => removeStep(step.key)} label={e.removeStep} />
                     </View>
                   </View>
                 ))}
-                <AddButton label="+ Thêm bước" onPress={() => setSteps((l) => [...l, newStep()])} />
+                <AddButton label={e.addStep} onPress={() => setSteps((l) => [...l, newStep()])} />
               </Field>
 
               {recipeId != null && (
@@ -266,7 +269,7 @@ export default function RecipeEditorScreen() {
                     pressed && styles.pressed,
                   ]}>
                   <ThemedText type="smallBold" style={{ color: confirmDelete ? theme.onAccent : theme.danger }}>
-                    {confirmDelete ? 'Bấm lần nữa để xoá hẳn' : 'Xoá công thức'}
+                    {confirmDelete ? e.confirmDelete : e.deleteRecipe}
                   </ThemedText>
                 </Pressable>
               )}

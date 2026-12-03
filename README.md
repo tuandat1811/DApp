@@ -38,6 +38,8 @@ src/
   app/recipes/          # tab Công thức có stack riêng: danh sách → chi tiết [id] → editor
   app/discover/         # tab Khám phá: gợi ý → xem trước món trên mạng (meal/[id])
   features/discover/    # TheMealDB, nhập từ link (JSON-LD), tách dòng nguyên liệu, từ điển Việt ↔ Anh, xếp hạng gợi ý
+  features/settings/    # chọn ngôn ngữ
+  i18n/                 # chữ trong app: vi.ts (gốc), en.ts, đơn vị hiển thị, lưu lựa chọn ngôn ngữ
   db/
     schema.ts           # toàn bộ bảng
     client.ts           # mở database (openDb / getDb)
@@ -68,6 +70,15 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 
 - **Dữ liệu tự cập nhật**: màn hình nào cần dữ liệu từ nhiều bảng (ví dụ công thức + tủ lạnh) thì dùng `useDbQuery` (`src/db/use-db-query.ts`). `useLiveQuery` của Drizzle chỉ theo dõi bảng chính của câu truy vấn, nên không đủ cho trường hợp này.
 - **Đường dẫn `/recipes`**: bộ sinh typed routes của SDK này ghi trang danh sách là `/recipes/index`, nhưng đường dẫn đúng khi chạy là `/recipes`. Đường dẫn đúng được khai báo một lần trong `src/features/recipes/routes.ts` (tương tự `/discover` trong `src/features/discover/routes.ts`). Khi mở một công thức từ tab khác thì dùng `router.push(..., { withAnchor: true })`, để nút quay lại về danh sách công thức.
+
+## Ngôn ngữ (Việt / Anh)
+
+- Chọn ở nút **VI / EN** góc trên bên phải màn hình Việc cần làm: **Theo máy** (mặc định: tiếng Việt nếu máy để tiếng Việt, còn lại tiếng Anh), **Tiếng Việt** hoặc **English**. Lựa chọn được lưu bằng `expo-sqlite/kv-store`.
+- **Chữ giao diện** nằm ở `src/i18n/vi.ts` (bản gốc) và `src/i18n/en.ts`. Kiểu `Messages` lấy từ bản tiếng Việt, nên thiếu một câu tiếng Anh là lỗi TypeScript. Component lấy chữ bằng `const t = useT()`; hàm thường (định dạng ngày, số, hạn sử dụng) dùng `getT()`.
+- Đổi ngôn ngữ thì cả cây tab được dựng lại (`key={locale}` trong `src/app/_layout.tsx`). Lý do: React Compiler nhớ kết quả của các hàm định dạng, nên nếu không dựng lại thì có chỗ vẫn giữ chữ cũ.
+- **Tên nguyên liệu** luôn lưu bằng tiếng Việt để tủ lạnh, công thức và đi chợ khớp nhau. Ở chế độ tiếng Anh, tên được hiển thị bằng tiếng Anh nếu từ điển biết (`ingredientLabel`). Gõ tên tiếng Anh ("6 eggs") thì được đổi về tên tiếng Việt khi lưu (`findOrCreateIngredient`).
+- **Đơn vị** cũng lưu nguyên như khi nhập, chỉ đổi lúc hiển thị (`src/i18n/units.ts`): "quả" → "pcs", "tbsp" → "muỗng canh"…
+- **Nội dung** do bạn viết hoặc tải về (tên món, các bước, công thức từ TheMealDB) giữ nguyên ngôn ngữ gốc, không dịch.
 
 ## Gợi ý món trên mạng
 

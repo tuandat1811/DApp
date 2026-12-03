@@ -11,30 +11,32 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { DISCOVER_HOME } from '@/features/discover/routes';
 import { RECIPES_HOME } from '@/features/recipes/routes';
+import { useT } from '@/i18n';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
+  const t = useT();
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton>Việc cần làm</TabButton>
+            <TabButton>{t.tabs.todos}</TabButton>
           </TabTrigger>
           <TabTrigger name="fridge" href="/fridge" asChild>
-            <TabButton>Tủ lạnh</TabButton>
+            <TabButton>{t.tabs.fridge}</TabButton>
           </TabTrigger>
           <TabTrigger name="shopping" href="/shopping" asChild>
-            <TabButton>Đi chợ</TabButton>
+            <TabButton>{t.tabs.shopping}</TabButton>
           </TabTrigger>
           <TabTrigger name="recipes" href={RECIPES_HOME} asChild>
-            <TabButton>Công thức</TabButton>
+            <TabButton>{t.tabs.recipes}</TabButton>
           </TabTrigger>
           <TabTrigger name="discover" href={DISCOVER_HOME} asChild>
-            <TabButton>Khám phá</TabButton>
+            <TabButton>{t.tabs.discover}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>

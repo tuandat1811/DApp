@@ -11,19 +11,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeaderButton, SceneHeader } from '@/components/scene-header';
+import { CornerButton, HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { TodoItem } from '@/features/todos/todo-item';
 import { addTodo, useTodosForDay } from '@/features/todos/todo-repository';
+import { LanguageSheet } from '@/features/settings/language-sheet';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { addDays, longDate, relativeDayName, todayKey } from '@/lib/date';
 
 export default function TodosScreen() {
   const theme = useTheme();
+  const t = useT();
   const [today, setToday] = useState(todayKey);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [day, setDay] = useState(today);
   const [draft, setDraft] = useState('');
 
@@ -47,7 +51,7 @@ export default function TodosScreen() {
   };
 
   const subtitle =
-    longDate(day) + (items.length > 0 ? ` · Xong ${doneCount}/${items.length}` : '');
+    longDate(day) + (items.length > 0 ? ` · ${t.todos.doneCount(doneCount, items.length)}` : '');
 
   return (
     <ThemedView style={styles.container}>
@@ -58,11 +62,18 @@ export default function TodosScreen() {
           <SceneHeader
             title={relativeDayName(day, today)}
             subtitle={subtitle}
+            corner={
+              <CornerButton
+                label={t.language.button}
+                accessibilityLabel={t.language.title}
+                onPress={() => setLanguageOpen(true)}
+              />
+            }
             actions={
               <>
-                <HeaderButton label="‹" accessibilityLabel="Ngày trước" onPress={() => setDay(addDays(day, -1))} />
-                {day !== today && <HeaderButton label="Hôm nay" filled onPress={() => setDay(today)} />}
-                <HeaderButton label="›" accessibilityLabel="Ngày sau" onPress={() => setDay(addDays(day, 1))} />
+                <HeaderButton label="‹" accessibilityLabel={t.todos.previousDay} onPress={() => setDay(addDays(day, -1))} />
+                {day !== today && <HeaderButton label={t.date.today} filled onPress={() => setDay(today)} />}
+                <HeaderButton label="›" accessibilityLabel={t.todos.nextDay} onPress={() => setDay(addDays(day, 1))} />
               </>
             }
           />
@@ -79,7 +90,7 @@ export default function TodosScreen() {
             }
             ListEmptyComponent={
               <ThemedText themeColor="textSecondary" style={styles.empty}>
-                Chưa có việc nào cho ngày này. Thêm việc ở ô bên dưới.
+                {t.todos.empty}
               </ThemedText>
             }
           />
@@ -90,7 +101,7 @@ export default function TodosScreen() {
               onChangeText={setDraft}
               onSubmitEditing={submit}
               submitBehavior="submit"
-              placeholder="Thêm việc cần làm…"
+              placeholder={t.todos.placeholder}
               placeholderTextColor={theme.textSecondary}
               returnKeyType="done"
               style={[
@@ -108,12 +119,13 @@ export default function TodosScreen() {
                 (!draft.trim() || pressed) && styles.dimmed,
               ]}>
               <ThemedText type="smallBold" themeColor="onAccent">
-                Thêm
+                {t.common.add}
               </ThemedText>
             </Pressable>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {languageOpen && <LanguageSheet onClose={() => setLanguageOpen(false)} />}
     </ThemedView>
   );
 }

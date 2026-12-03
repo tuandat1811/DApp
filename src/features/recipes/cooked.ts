@@ -15,8 +15,8 @@ export type DeductionPlan = {
   name: string;
   /** The recipe's amount ("200 g"), or '' when it gives none. */
   need: string;
-  /** What is in storage now ("500 g", "10 quả + 6 quả", or "có trong tủ"). */
-  have: string;
+  /** What is in storage now ("500 g", "10 quả + 6 quả"), or null when the amounts are unknown. */
+  have: string | null;
   /** Set when the amounts can be subtracted; what would be left ("300 g", or null if nothing). */
   remaining: string | null;
   canSubtract: boolean;
@@ -82,7 +82,7 @@ export async function planDeductions(recipe: RecipeDetail): Promise<DeductionPla
       ingredientId: ing.ingredientId,
       name: ing.name,
       need: formatQuantity(ing.quantity, ing.unit),
-      have: haveParts.length === items.length && haveParts.length > 0 ? haveParts.join(' + ') : 'có trong tủ',
+      have: haveParts.length === items.length && haveParts.length > 0 ? haveParts.join(' + ') : null,
       remaining: left != null && left > 0 ? formatQuantity(left, ing.unit) : null,
       canSubtract,
       action: canSubtract ? (left! > 0 ? 'subtract' : 'all') : 'keep',

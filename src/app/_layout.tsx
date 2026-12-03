@@ -8,6 +8,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { useFonts } from 'expo-font';
+import { useLocales } from 'expo-localization';
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Colors, Spacing } from '@/constants/theme';
 import { openDb, type Database } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
+import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,6 +45,7 @@ function navigationTheme(scheme: 'light' | 'dark'): Theme {
 export default function RootLayout() {
   const [db, setDb] = useState<Database | null>(null);
   const [openError, setOpenError] = useState<Error | null>(null);
+  const [languageLoaded, setLanguageLoaded] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     Baloo2_600SemiBold,
     Baloo2_700Bold,
@@ -54,18 +57,26 @@ export default function RootLayout() {
 
   useEffect(() => {
     openDb().then(setDb, setOpenError);
+    loadLanguagePreference().finally(() => setLanguageLoaded(true));
   }, []);
 
   if (openError) return <StartupError error={openError} />;
   // Keep the splash screen up until the database and fonts are ready.
   // A font that fails to load falls back to the system font rather than blocking the app.
-  if (!db || (!fontsLoaded && !fontError)) return null;
+  if (!db || !languageLoaded || (!fontsLoaded && !fontError)) return null;
   return <MigratedApp db={db} />;
 }
 
 function MigratedApp({ db }: { db: Database }) {
   const colorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const { success, error } = useMigrations(db, migrations);
+  const phoneLocales = useLocales();
+  const { locale } = useLanguage();
+
+  // When the app follows the phone's language, follow it while running too.
+  useEffect(() => {
+    refreshSystemLocale();
+  }, [phoneLocales]);
 
   useEffect(() => {
     if (success || error) SplashScreen.hideAsync();
@@ -77,20 +88,25 @@ function MigratedApp({ db }: { db: Database }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={navigationTheme(colorScheme)}>
-        <AppTabs />
+        {/*
+          Remounted when the language changes: formatting helpers read the language themselves,
+          and the React Compiler would otherwise keep values it already computed.
+        */}
+        <AppTabs key={locale} />
       </ThemeProvider>
     </QueryClientProvider>
   );
 }
 
 function StartupError({ error }: { error: Error }) {
+  const t = useT();
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
 
   return (
     <ThemedView style={styles.center}>
-      <ThemedText type="smallBold">Không mở được cơ sở dữ liệu</ThemedText>
+      <ThemedText type="smallBold">{t.startup.dbError}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {error.message}
       </ThemedText>

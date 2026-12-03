@@ -6,8 +6,9 @@ import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 import { applyDeductions, planDeductions, type CookedAction, type DeductionPlan } from './cooked';
 import type { RecipeDetail } from './recipe-repository';
@@ -22,6 +23,8 @@ type Props = {
 /** "Đã nấu": review and apply what cooking took out of the fridge. */
 export function CookedSheet({ recipe, onClose, onDone }: Props) {
   const theme = useTheme();
+  const t = useT();
+  const s = t.recipes.cookedSheet;
   const [plans, setPlans] = useState<DeductionPlan[] | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -53,13 +56,13 @@ export function CookedSheet({ recipe, onClose, onDone }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
         <ThemedView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
-              <ThemedText themeColor="textSecondary">Huỷ</ThemedText>
+              <ThemedText themeColor="textSecondary">{t.common.cancel}</ThemedText>
             </Pressable>
-            <ThemedText type="smallBold">Đã nấu xong</ThemedText>
+            <ThemedText type="smallBold">{s.title}</ThemedText>
             <View style={styles.headerSpacer} />
           </View>
 
@@ -68,13 +71,12 @@ export function CookedSheet({ recipe, onClose, onDone }: Props) {
               <ActivityIndicator style={styles.loading} />
             ) : plans.length === 0 ? (
               <ThemedText themeColor="textSecondary">
-                Món này không dùng đồ nào đang có trong tủ, nên không có gì cần trừ.
+                {s.nothingToDeduct}
               </ThemedText>
             ) : (
               <>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Trừ nguyên liệu đã dùng khỏi tủ lạnh. Kiểm tra lại từng món, đồ hết hạn sớm
-                  được trừ trước.
+                  {s.intro}
                 </ThemedText>
                 <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
                   {plans.map((p, index) => (
@@ -99,9 +101,9 @@ export function CookedSheet({ recipe, onClose, onDone }: Props) {
               <ThemedText type="smallBold" themeColor="onAccent">
                 {plans && plans.length > 0
                   ? changes > 0
-                    ? `Cập nhật ${changes} món trong tủ`
-                    : 'Xong, không đổi gì trong tủ'
-                  : 'Đóng'}
+                    ? s.apply(changes)
+                    : s.applyNothing
+                  : t.common.close}
               </ThemedText>
             </Pressable>
           </ScrollView>
@@ -113,17 +115,18 @@ export function CookedSheet({ recipe, onClose, onDone }: Props) {
 
 function PlanRow({ plan, onChoose }: { plan: DeductionPlan; onChoose: (a: CookedAction) => void }) {
   const theme = useTheme();
+  const s = useT().recipes.cookedSheet;
   const result =
     plan.action === 'all'
-      ? 'Hết, bỏ khỏi tủ'
+      ? s.usedUp
       : plan.action === 'subtract'
-        ? `Còn lại ${plan.remaining}`
-        : 'Giữ nguyên trong tủ';
+        ? s.remaining(plan.remaining ?? '')
+        : s.keep;
 
   return (
     <View style={styles.row}>
       <View style={styles.rowTop}>
-        <ThemedText style={styles.flex}>{displayName(plan.name)}</ThemedText>
+        <ThemedText style={styles.flex}>{ingredientLabel(plan.name)}</ThemedText>
         <ThemedText
           type="smallBold"
           style={{ color: plan.action === 'keep' ? theme.textSecondary : plan.action === 'all' ? theme.danger : theme.accent }}>
@@ -131,18 +134,19 @@ function PlanRow({ plan, onChoose }: { plan: DeductionPlan; onChoose: (a: Cooked
         </ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        {plan.need ? `Món cần ${plan.need} · ` : ''}Tủ có {plan.have}
+        {plan.need ? s.need(plan.need) : ''}
+        {s.have(plan.have ?? s.inFridge)}
       </ThemedText>
       <View style={styles.chips}>
         {plan.canSubtract && plan.remaining != null && (
           <Chip
-            label={`Trừ ${plan.need}`}
+            label={s.subtract(plan.need)}
             selected={plan.action === 'subtract'}
             onPress={() => onChoose('subtract')}
           />
         )}
-        <Chip label="Dùng hết" selected={plan.action === 'all'} onPress={() => onChoose('all')} />
-        <Chip label="Vẫn còn" selected={plan.action === 'keep'} onPress={() => onChoose('keep')} />
+        <Chip label={s.useAll} selected={plan.action === 'all'} onPress={() => onChoose('all')} />
+        <Chip label={s.stillHave} selected={plan.action === 'keep'} onPress={() => onChoose('keep')} />
       </View>
     </View>
   );

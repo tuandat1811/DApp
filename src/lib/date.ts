@@ -1,3 +1,5 @@
+import { getT } from '@/i18n';
+
 /** A local calendar day as "YYYY-MM-DD". Stored as text so time zones never shift it. */
 export type DateKey = string;
 
@@ -27,24 +29,24 @@ export function daysBetween(from: DateKey, to: DateKey): number {
   return Math.round((fromDateKey(to).getTime() - fromDateKey(from).getTime()) / 86_400_000);
 }
 
-const WEEKDAYS =['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-
-/** "Hôm nay", "Ngày mai", "Hôm qua", or the weekday name. */
+/** "Today", "Tomorrow", "Yesterday", or the weekday name, in the app's language. */
 export function relativeDayName(key: DateKey, today: DateKey = todayKey()): string {
-  if (key === today) return 'Hôm nay';
-  if (key === addDays(today, 1)) return 'Ngày mai';
-  if (key === addDays(today, -1)) return 'Hôm qua';
-  return WEEKDAYS[fromDateKey(key).getDay()];
+  const t = getT().date;
+  if (key === today) return t.today;
+  if (key === addDays(today, 1)) return t.tomorrow;
+  if (key === addDays(today, -1)) return t.yesterday;
+  return t.weekdays[fromDateKey(key).getDay()];
 }
 
-/** "Thứ ba, 03/12/2026". */
+/** "Thứ ba, 03/12/2026" / "Tuesday, Dec 3, 2026". */
 export function longDate(key: DateKey): string {
+  const t = getT().date;
   const date = fromDateKey(key);
-  return `${WEEKDAYS[date.getDay()]}, ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return t.long(t.weekdays[date.getDay()], date.getDate(), date.getMonth() + 1, date.getFullYear());
 }
 
-/** "03/12". */
+/** "03/12" / "Dec 3". */
 export function shortDate(key: DateKey): string {
   const date = fromDateKey(key);
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+  return getT().date.short(date.getDate(), date.getMonth() + 1);
 }

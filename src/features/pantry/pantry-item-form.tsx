@@ -15,31 +15,20 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { STORAGE_LOCATIONS, type Ingredient, type StorageLocation } from '@/db/schema';
-import {
-  displayName,
-  searchIngredients,
-} from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel, searchIngredients } from '@/features/ingredients/ingredient-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
+import { formatDecimal } from '@/lib/number';
 import { addDays, longDate, type DateKey } from '@/lib/date';
 
 import { expiryLabel, expiryStatus } from './expiry';
 import {
   addPantryItem,
   deletePantryItem,
-  LOCATION_LABELS,
   updatePantryItem,
   type PantryRow,
 } from './pantry-repository';
 
-const COMMON_UNITS = ['g', 'kg', 'ml', 'l', 'quả', 'cái', 'gói', 'hộp', 'bó', 'chai'];
-
-const EXPIRY_PRESETS: { label: string; days: number | null }[] = [
-  { label: 'Không rõ', days: null },
-  { label: '3 ngày', days: 3 },
-  { label: '1 tuần', days: 7 },
-  { label: '2 tuần', days: 14 },
-  { label: '1 tháng', days: 30 },
-];
 
 type Props = {
   /** The item to edit, or null to add a new one. */
@@ -51,10 +40,10 @@ type Props = {
 
 export function PantryItemForm({ item, defaultLocation, today, onClose }: Props) {
   const theme = useTheme();
-  const [name, setName] = useState(item ? displayName(item.name) : '');
-  const [quantity, setQuantity] = useState(
-    item?.quantity != null ? String(item.quantity).replace('.', ',') : '',
-  );
+  const t = useT();
+  const f = t.fridge.form;
+  const [name, setName] = useState(item ? ingredientLabel(item.name) : '');
+  const [quantity, setQuantity] = useState(item?.quantity != null ? formatDecimal(item.quantity) : '');
   const [unit, setUnit] = useState(item?.unit ?? '');
   const [location, setLocation] = useState<StorageLocation>(item?.location ?? defaultLocation);
   const [expiresAt, setExpiresAt] = useState<DateKey | null>(item?.expiresAt ?? null);
@@ -73,12 +62,20 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
     };
   }, [name]);
 
+  const expiryPresets: { label: string; days: number | null }[] = [
+    { label: f.expiryUnknown, days: null },
+    { label: f.expiryDays, days: 3 },
+    { label: f.expiryWeek, days: 7 },
+    { label: f.expiryTwoWeeks, days: 14 },
+    { label: f.expiryMonth, days: 30 },
+  ];
+
   const visibleSuggestions = nameFocused
     ? suggestions.filter((s) => s.name !== name.trim().toLowerCase())
     : [];
 
   const pickSuggestion = (ingredient: Ingredient) => {
-    setName(displayName(ingredient.name));
+    setName(ingredientLabel(ingredient.name));
     if (!unit && ingredient.defaultUnit) setUnit(ingredient.defaultUnit);
     setNameFocused(false);
   };
@@ -115,22 +112,22 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
         <ThemedView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Pressable onPress={onClose} hitSlop={8}>
-              <ThemedText themeColor="textSecondary">Huỷ</ThemedText>
+              <ThemedText themeColor="textSecondary">{t.common.cancel}</ThemedText>
             </Pressable>
-            <ThemedText type="smallBold">{item ? 'Sửa' : 'Thêm vào tủ'}</ThemedText>
+            <ThemedText type="smallBold">{item ? f.editTitle : f.addTitle}</ThemedText>
             <Pressable onPress={save} disabled={!canSave} hitSlop={8}>
               <ThemedText type="smallBold" style={{ color: canSave ? theme.accent : theme.textSecondary }}>
-                Lưu
+                {t.common.save}
               </ThemedText>
             </Pressable>
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <Field label="Tên">
+            <Field label={f.name}>
               <Input
                 value={name}
                 onChangeText={(t) => {
@@ -138,19 +135,19 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
                   setNameFocused(true);
                 }}
                 onFocus={() => setNameFocused(true)}
-                placeholder="Ví dụ: Trứng gà"
+                placeholder={f.namePlaceholder}
                 autoFocus={!item}
               />
               {visibleSuggestions.length > 0 && (
                 <View style={styles.row}>
                   {visibleSuggestions.map((s) => (
-                    <Chip key={s.id} label={displayName(s.name)} onPress={() => pickSuggestion(s)} />
+                    <Chip key={s.id} label={ingredientLabel(s.name)} onPress={() => pickSuggestion(s)} />
                   ))}
                 </View>
               )}
             </Field>
 
-            <Field label="Số lượng">
+            <Field label={f.quantity}>
               <View style={styles.quantityRow}>
                 <Input
                   value={quantity}
@@ -159,26 +156,26 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
                   keyboardType="decimal-pad"
                   style={styles.quantityInput}
                 />
-                <Input value={unit} onChangeText={setUnit} placeholder="Đơn vị" style={styles.flex} />
+                <Input value={unit} onChangeText={setUnit} placeholder={f.unit} style={styles.flex} />
               </View>
               {quantityInvalid && (
                 <ThemedText type="small" style={{ color: theme.danger }}>
-                  Số lượng không hợp lệ
+                  {f.invalidQuantity}
                 </ThemedText>
               )}
               <View style={styles.row}>
-                {COMMON_UNITS.map((u) => (
+                {f.units.map((u) => (
                   <Chip key={u} label={u} selected={unit === u} onPress={() => setUnit(unit === u ? '' : u)} />
                 ))}
               </View>
             </Field>
 
-            <Field label="Để ở đâu">
+            <Field label={f.location}>
               <View style={styles.row}>
                 {STORAGE_LOCATIONS.map((loc) => (
                   <Chip
                     key={loc}
-                    label={LOCATION_LABELS[loc]}
+                    label={t.fridge.locations[loc]}
                     selected={location === loc}
                     onPress={() => setLocation(loc)}
                   />
@@ -186,9 +183,9 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
               </View>
             </Field>
 
-            <Field label="Hạn sử dụng">
+            <Field label={f.expiry}>
               <View style={styles.row}>
-                {EXPIRY_PRESETS.map((p) => {
+                {expiryPresets.map((p) => {
                   const value = p.days == null ? null : addDays(today, p.days);
                   return (
                     <Chip
@@ -214,8 +211,8 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
               )}
             </Field>
 
-            <Field label="Ghi chú">
-              <Input value={note} onChangeText={setNote} placeholder="Không bắt buộc" />
+            <Field label={f.note}>
+              <Input value={note} onChangeText={setNote} placeholder={t.common.optional} />
             </Field>
 
             {item && (
@@ -223,7 +220,7 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
                 onPress={remove}
                 style={({ pressed }) => [styles.deleteButton, { borderColor: theme.danger }, pressed && styles.pressed]}>
                 <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                  Đã dùng hết · Xoá khỏi tủ
+                  {f.usedUp}
                 </ThemedText>
               </Pressable>
             )}

@@ -16,7 +16,7 @@ export type ParsedIngredient = {
 /** Longest first, so "muỗng canh" wins over "muỗng". Matched case-insensitively. */
 const UNITS = [
   'muỗng cà phê', 'muỗng canh', 'thìa cà phê', 'thìa canh', 'tablespoons', 'tablespoon',
-  'teaspoons', 'teaspoon', 'kilograms', 'kilogram', 'grams', 'gram', 'cups', 'cup', 'tbsp', 'tsp',
+  'teaspoons', 'teaspoon', 'kilograms', 'kilogram', 'grams', 'gram', 'cups', 'cup', 'tbsp', 'tbs', 'tsp',
   'lít', 'lit', 'ml', 'kg', 'gr', 'g', 'l', 'oz', 'lb', 'lbs',
   'muỗng', 'thìa', 'quả', 'trái', 'củ', 'cái', 'con', 'chén', 'bát', 'gói', 'hộp', 'bó', 'nhánh',
   'tép', 'lát', 'miếng', 'cây', 'lon', 'chai', 'nắm',

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import type { RecipeInput } from '@/features/recipes/recipe-repository';
+import { getT } from '@/i18n';
 
 import { toVietnameseIngredient } from './ingredient-dictionary';
 import { parseRecipePage, type ImportedRecipe } from './recipe-page';
@@ -20,39 +21,35 @@ export class PageBlockedError extends Error {
 
 /** Downloads a recipe page and reads its recipe data. Throws an Error with a message for people. */
 export async function fetchRecipeFromLink(link: string): Promise<{ recipe: ImportedRecipe; url: string }> {
+  const t = getT().discover.errors;
   let url: URL;
   try {
     url = new URL(link.trim());
   } catch {
-    throw new Error('Đường link không hợp lệ. Hãy dán cả "https://…".');
+    throw new Error(t.invalidLink);
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error('Chỉ nhập được từ link bắt đầu bằng http:// hoặc https://.');
+    throw new Error(t.httpOnly);
   }
 
   let html: string;
   try {
     const res = await fetch(url.toString(), { headers: { Accept: 'text/html' } });
     if (!res.ok) {
-      throw new PageBlockedError(
-        `Trang trả về lỗi ${res.status}, có thể do trang chặn tải tự động.`,
-        url.toString(),
-      );
+      throw new PageBlockedError(t.httpStatus(res.status), url.toString());
     }
     html = await res.text();
   } catch (err) {
     if (err instanceof PageBlockedError) throw err;
     throw new PageBlockedError(
-      Platform.OS === 'web'
-        ? 'Không tải được trang. Trên bản web, đa số trang web chặn việc tải từ trình duyệt. Hãy nhập trên app điện thoại.'
-        : 'Không tải được trang. Kiểm tra kết nối mạng và đường link.',
+      Platform.OS === 'web' ? t.webBlocked : t.network,
       url.toString(),
     );
   }
 
   const recipe = parseRecipePage(html);
   if (!recipe) {
-    throw new Error('Trang này không có dữ liệu công thức mà app đọc được. Bạn có thể tự thêm ở tab Công thức.');
+    throw new Error(t.noRecipeData);
   }
   return { recipe, url: url.toString() };
 }

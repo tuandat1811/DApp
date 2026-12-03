@@ -11,6 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useRecipeSummaries, type RecipeSummary } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { formatMinutes } from '@/lib/number';
 import { foldText } from '@/lib/text';
 
@@ -20,6 +21,7 @@ type Filter = 'all' | 'favorite' | 'ready';
 const isReady = (r: RecipeSummary) => r.ingredientCount > 0 && r.haveCount === r.ingredientCount;
 
 export default function RecipesScreen() {
+  const t = useT();
   const { data: all } = useRecipeSummaries();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -37,9 +39,9 @@ export default function RecipesScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <SceneHeader
-          title="Công thức"
-          subtitle={all.length > 0 ? `${all.length} món trong sổ` : 'Sổ công thức đang trống'}
-          actions={<HeaderButton label="+ Thêm" filled onPress={openEditor} />}
+          title={t.recipes.title}
+          subtitle={all.length > 0 ? t.recipes.count(all.length) : t.recipes.emptySubtitle}
+          actions={<HeaderButton label={t.common.addNew} filled onPress={openEditor} />}
         />
 
         {all.length > 0 && (
@@ -47,16 +49,16 @@ export default function RecipesScreen() {
             <TextField
               value={query}
               onChangeText={setQuery}
-              placeholder="Tìm món (gõ không dấu cũng được)"
+              placeholder={t.recipes.searchPlaceholder}
               returnKeyType="search"
               clearButtonMode="while-editing"
             />
             <View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-                <Chip label="Tất cả" selected={filter === 'all'} onPress={() => setFilter('all')} />
-                <Chip label="★ Yêu thích" selected={filter === 'favorite'} onPress={() => setFilter('favorite')} />
+                <Chip label={t.common.all} selected={filter === 'all'} onPress={() => setFilter('all')} />
+                <Chip label={t.recipes.filterFavorite} selected={filter === 'favorite'} onPress={() => setFilter('favorite')} />
                 <Chip
-                  label={`Nấu được ngay ${all.filter(isReady).length}`}
+                  label={t.recipes.filterReady(all.filter(isReady).length)}
                   selected={filter === 'ready'}
                   onPress={() => setFilter('ready')}
                 />
@@ -75,8 +77,8 @@ export default function RecipesScreen() {
           ListEmptyComponent={
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {all.length === 0
-                ? 'Chưa có công thức nào. Bấm "+ Thêm" để ghi món đầu tiên.'
-                : 'Không có món nào khớp.'}
+                ? t.recipes.empty
+                : t.recipes.noMatch}
             </ThemedText>
           }
         />
@@ -87,9 +89,10 @@ export default function RecipesScreen() {
 
 function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
   const theme = useTheme();
+  const t = useT();
   const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
   const meta = [
-    recipe.servings ? `${recipe.servings} người` : '',
+    recipe.servings ? t.recipes.servings(recipe.servings) : '',
     minutes > 0 ? formatMinutes(minutes) : '',
   ].filter(Boolean);
 
@@ -110,7 +113,7 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
           {recipe.title}
         </ThemedText>
         {recipe.favorite && (
-          <ThemedText type="subtitle" style={{ color: theme.warning }} accessibilityLabel="Yêu thích">
+          <ThemedText type="subtitle" style={{ color: theme.warning }} accessibilityLabel={t.recipes.favorite}>
             ★
           </ThemedText>
         )}
@@ -128,7 +131,7 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
         )}
         {recipe.ingredientCount > 0 && (
           <ThemedText type="smallBold" style={{ color: ready ? theme.success : theme.textSecondary }}>
-            {ready ? 'Đủ nguyên liệu' : `Thiếu ${missing}/${recipe.ingredientCount} nguyên liệu`}
+            {ready ? t.recipes.allIngredients : t.recipes.missingIngredients(missing, recipe.ingredientCount)}
           </ThemedText>
         )}
       </View>

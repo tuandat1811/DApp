@@ -19,22 +19,24 @@ import {
 } from '@/features/discover/import-from-link';
 import { mealsByIngredient, searchMeals, type MealSummary } from '@/features/discover/mealdb';
 import { useSuggestions, type CookableRecipe } from '@/features/discover/suggestions';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
-/** How many of your own recipes to suggest, and how many more online results each 'Xem thêm' shows. */
+/** How many of your own recipes to suggest, and how many more online results each "show more" shows. */
 const OWN_LIMIT = 5;
 const ONLINE_PAGE = 12;
 
 export default function DiscoverScreen() {
   const { data } = useSuggestions();
+  const t = useT();
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <SceneHeader title="Khám phá" subtitle="Hôm nay nấu gì với đồ trong tủ?" />
+          <SceneHeader title={t.discover.title} subtitle={t.discover.subtitle} />
           <OwnRecipes recipes={data.recipes} />
           <OnlineRecipes ingredients={data.ingredients} />
           <LinkImport />
@@ -48,14 +50,17 @@ export default function DiscoverScreen() {
 
 function OwnRecipes({ recipes }: { recipes: CookableRecipe[] }) {
   const theme = useTheme();
+  const t = useT();
   const shown = recipes.slice(0, OWN_LIMIT);
 
   return (
-    <Section title="Nấu được từ tủ" aside={recipes.length > OWN_LIMIT ? `${recipes.length} món` : undefined}>
+    <Section
+      title={t.discover.fromFridge}
+      aside={recipes.length > OWN_LIMIT ? t.discover.dishCount(recipes.length) : undefined}>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         {shown.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
-            Chưa có món nào trong sổ dùng đồ đang có trong tủ. Lưu thêm món từ gợi ý bên dưới.
+            {t.discover.noOwnMatches}
           </ThemedText>
         ) : (
           shown.map((r, index) => (
@@ -69,14 +74,14 @@ function OwnRecipes({ recipes }: { recipes: CookableRecipe[] }) {
                   <ThemedText numberOfLines={1}>{r.title}</ThemedText>
                   {r.usesExpiring > 0 && (
                     <ThemedText type="small" style={{ color: theme.warning }}>
-                      Dùng {r.usesExpiring} món sắp hết hạn
+                      {t.discover.usesExpiring(r.usesExpiring)}
                     </ThemedText>
                   )}
                 </View>
                 <ThemedText
                   type="smallBold"
                   style={{ color: r.missing === 0 ? theme.success : theme.textSecondary }}>
-                  {r.missing === 0 ? 'Đủ nguyên liệu' : `Thiếu ${r.missing}/${r.total}`}
+                  {r.missing === 0 ? t.recipes.allIngredients : t.discover.missing(r.missing, r.total)}
                 </ThemedText>
               </Pressable>
             </View>
@@ -92,6 +97,7 @@ function OwnRecipes({ recipes }: { recipes: CookableRecipe[] }) {
 type OnlineQuery = { kind: 'ingredient'; name: string; label: string } | { kind: 'search'; text: string };
 
 function OnlineRecipes({ ingredients }: { ingredients: { name: string; mealDbName: string; expiringSoon: boolean }[] }) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const [chosen, setChosenState] = useState<OnlineQuery | null>(null);
   const [limit, setLimit] = useState(ONLINE_PAGE);
@@ -121,14 +127,14 @@ function OnlineRecipes({ ingredients }: { ingredients: { name: string; mealDbNam
   const meals = results.data ?? [];
 
   return (
-    <Section title="Gợi ý trên mạng" aside="từ TheMealDB">
+    <Section title={t.discover.online} aside={t.discover.onlineSource}>
       {ingredients.length > 0 && (
         <View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {ingredients.map((i) => (
               <Chip
                 key={i.mealDbName}
-                label={(i.expiringSoon ? '⏳ ' : '') + displayName(i.name)}
+                label={(i.expiringSoon ? '⏳ ' : '') + ingredientLabel(i.name)}
                 selected={query?.kind === 'ingredient' && query.name === i.mealDbName}
                 onPress={() => setChosen({ kind: 'ingredient', name: i.mealDbName, label: i.name })}
               />
@@ -140,33 +146,33 @@ function OnlineRecipes({ ingredients }: { ingredients: { name: string; mealDbNam
         value={search}
         onChangeText={setSearch}
         onSubmitEditing={submitSearch}
-        placeholder="Tìm theo tên món tiếng Anh, vd. curry"
+        placeholder={t.discover.searchPlaceholder}
         returnKeyType="search"
         autoCapitalize="none"
       />
 
       {query == null ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Thêm đồ vào tủ lạnh (trứng, thịt gà, cà chua…) để có gợi ý, hoặc tìm theo tên món.
+          {t.discover.onlineHint}
         </ThemedText>
       ) : results.isPending ? (
         <ActivityIndicator style={styles.loading} />
       ) : results.isError ? (
         <ThemedText type="small" themeColor="danger">
-          Không tải được gợi ý. Kiểm tra kết nối mạng rồi thử lại.
+          {t.discover.onlineError}
         </ThemedText>
       ) : meals.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary">
           {query.kind === 'search'
-            ? `Không có món nào tên "${query.text}". Thử từ khác bằng tiếng Anh.`
-            : `Chưa có món nào với ${displayName(query.label)}.`}
+            ? t.discover.noSearchResults(query.text)
+            : t.discover.noIngredientResults(ingredientLabel(query.label))}
         </ThemedText>
       ) : (
         <>
           <ThemedText type="small" themeColor="textSecondary">
             {query.kind === 'search'
-              ? `${meals.length} món cho "${query.text}"`
-              : `${meals.length} món có ${displayName(query.label)}`}
+              ? t.discover.searchResults(meals.length, query.text)
+              : t.discover.ingredientResults(meals.length, ingredientLabel(query.label))}
           </ThemedText>
           <View style={styles.grid}>
             {meals.slice(0, limit).map((m) => (
@@ -176,7 +182,7 @@ function OnlineRecipes({ ingredients }: { ingredients: { name: string; mealDbNam
           {meals.length > limit && (
             <View style={styles.more}>
               <Chip
-                label={`Xem thêm (còn ${meals.length - limit} món)`}
+                label={t.discover.showMore(meals.length - limit)}
                 onPress={() => setLimit(limit + ONLINE_PAGE)}
               />
             </View>
@@ -219,6 +225,7 @@ function MealCard({ meal }: { meal: MealSummary }) {
 
 function LinkImport() {
   const theme = useTheme();
+  const t = useT();
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -238,17 +245,16 @@ function LinkImport() {
         router.push({ pathname: '/discover/import', params: { url: err.url } });
         return;
       }
-      setError(err instanceof Error ? err.message : 'Không nhập được công thức.');
+      setError(err instanceof Error ? err.message : t.discover.importFailed);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Nhập từ link">
+    <Section title={t.discover.importTitle}>
       <ThemedText type="small" themeColor="textSecondary">
-        Dán link một trang công thức (Cookpad, Điện Máy Xanh, AllRecipes…). App đọc tên món,
-        nguyên liệu và các bước rồi lưu vào sổ.
+        {t.discover.importIntro}
       </ThemedText>
       <View style={styles.linkRow}>
         <TextField
@@ -279,7 +285,7 @@ function LinkImport() {
             <ActivityIndicator color={theme.onAccent} />
           ) : (
             <ThemedText type="smallBold" themeColor="onAccent">
-              Nhập
+              {t.discover.importButton}
             </ThemedText>
           )}
         </Pressable>

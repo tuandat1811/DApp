@@ -1,3 +1,4 @@
+import { getT } from '@/i18n';
 import { daysBetween, shortDate, type DateKey } from '@/lib/date';
 
 /** Items expiring within this many days count as "sắp hết hạn". */
@@ -15,11 +16,12 @@ export function expiryStatus(expiresAt: DateKey | null, today: DateKey): ExpiryS
 
 export function expiryLabel(expiresAt: DateKey | null, today: DateKey): string {
   if (!expiresAt) return '';
+  const t = getT().fridge.expiry;
   const days = daysBetween(today, expiresAt);
-  if (days < -1) return `Hết hạn ${-days} ngày trước`;
-  if (days === -1) return 'Hết hạn hôm qua';
-  if (days === 0) return 'Hết hạn hôm nay';
-  if (days === 1) return 'Hết hạn ngày mai';
-  if (days <= SOON_DAYS) return `Còn ${days} ngày`;
-  return `HSD ${shortDate(expiresAt)}`;
+  if (days < -1) return t.daysAgo(-days);
+  if (days === -1) return t.yesterday;
+  if (days === 0) return t.today;
+  if (days === 1) return t.tomorrow;
+  if (days <= SOON_DAYS) return t.daysLeft(days);
+  return t.bestBefore(shortDate(expiresAt));
 }

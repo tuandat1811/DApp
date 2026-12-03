@@ -2,6 +2,8 @@ import { asc, eq, like, or, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
 import { ingredients, type Ingredient } from '@/db/schema';
+import { toEnglishIngredient, toVietnameseIngredient } from '@/features/discover/ingredient-dictionary';
+import { getLocale } from '@/i18n';
 
 /**
  * Canonical form used for every ingredient name and alias: trimmed, single spaces, lowercase.
@@ -14,6 +16,19 @@ export function normalizeName(name: string): string {
 /** "trứng gà" → "Trứng gà", for display. */
 export function displayName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * An ingredient name as shown in the app's language: "trứng gà" → "Trứng gà", or "Egg" in
+ * English when the dictionary knows it. Names are stored in Vietnamese so they match across
+ * the fridge, recipes and shopping list; `findOrCreateIngredient` maps English back.
+ */
+export function ingredientLabel(name: string): string {
+  if (getLocale() === 'en') {
+    const english = toEnglishIngredient(name);
+    if (english) return english;
+  }
+  return displayName(name);
 }
 
 const aliasEquals = (value: string) =>
@@ -35,8 +50,10 @@ export async function findIngredient(name: string): Promise<Ingredient | undefin
 }
 
 /** Returns the id of the matching ingredient, creating it first if it is new. */
-export async function findOrCreateIngredient(name: string, defaultUnit?: string | null) {
-  const existing = await findIngredient(name);
+export async function findOrCreateIngredient(typedName: string, defaultUnit?: string | null) {
+  // "Eggs" typed in English is the same ingredient as "trứng gà".
+  const name = toVietnameseIngredient(typedName);
+  const existing = (await findIngredient(name)) ?? (name !== typedName ? await findIngredient(typedName) : undefined);
   if (existing) return existing.id;
   const [created] = await getDb()
     .insert(ingredients)

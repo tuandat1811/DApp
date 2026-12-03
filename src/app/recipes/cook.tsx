@@ -9,11 +9,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
+import { unitLabel } from '@/i18n/units';
 import { formatQuantity } from '@/lib/number';
 
 /** Cooking mode: one step per page, big text, screen kept on. */
@@ -21,13 +23,14 @@ export default function CookScreen() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: recipe } = useRecipe(Number(id));
+  const t = useT();
 
   const close = () => (router.canGoBack() ? router.back() : router.replace(RECIPES_HOME));
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <TopBar leftLabel="Đóng" onLeft={close} title={recipe?.title} />
+        <TopBar leftLabel={t.common.close} onLeft={close} title={recipe?.title} />
         {recipe ? <CookingSteps recipe={recipe} onFinish={close} /> : null}
       </SafeAreaView>
     </ThemedView>
@@ -36,6 +39,7 @@ export default function CookScreen() {
 
 function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: () => void }) {
   const theme = useTheme();
+  const c = useT().recipes.cookMode;
   // Page 0 is "get everything ready"; pages 1…n are the steps.
   const [page, setPage] = useState(0);
   const [cooked, setCooked] = useState(false);
@@ -59,20 +63,20 @@ function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: ()
       <ScrollView contentContainerStyle={styles.page}>
         {step == null ? (
           <>
-            <ThemedText type="title">Chuẩn bị</ThemedText>
+            <ThemedText type="title">{c.prepare}</ThemedText>
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               {recipe.ingredients.length === 0 ? (
                 <ThemedText themeColor="textSecondary" style={styles.cardRow}>
-                  Công thức chưa ghi nguyên liệu.
+                  {c.noIngredients}
                 </ThemedText>
               ) : (
                 recipe.ingredients.map((item, index) => (
                   <View key={item.id}>
                     {index > 0 && <Divider />}
                     <View style={styles.cardRow}>
-                      <ThemedText style={[styles.bigLine, styles.flex]}>{displayName(item.name)}</ThemedText>
+                      <ThemedText style={[styles.bigLine, styles.flex]}>{ingredientLabel(item.name)}</ThemedText>
                       <ThemedText type="smallBold" themeColor="textSecondary">
-                        {formatQuantity(item.quantity, item.unit) || item.unit}
+                        {formatQuantity(item.quantity, item.unit) || (item.unit && unitLabel(item.unit))}
                       </ThemedText>
                     </View>
                   </View>
@@ -83,7 +87,7 @@ function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: ()
         ) : (
           <>
             <ThemedText type="smallBold" style={{ color: theme.accent }}>
-              Bước {page}/{last}
+              {c.step(page, last)}
             </ThemedText>
             <ThemedText style={styles.stepText}>{step.text}</ThemedText>
           </>
@@ -92,15 +96,15 @@ function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: ()
 
       <View style={styles.nav}>
         <NavButton
-          label="‹ Trước"
+          label={c.previous}
           onPress={() => setPage(page - 1)}
           disabled={page === 0}
           secondary
         />
         {page < last ? (
-          <NavButton label={page === 0 ? 'Bắt đầu ›' : 'Tiếp ›'} onPress={() => setPage(page + 1)} />
+          <NavButton label={page === 0 ? c.begin : c.next} onPress={() => setPage(page + 1)} />
         ) : (
-          <NavButton label="Xong · Đã nấu" onPress={() => setCooked(true)} />
+          <NavButton label={c.finish} onPress={() => setCooked(true)} />
         )}
       </View>
 

@@ -7,16 +7,18 @@ import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { DISCOVER_HOME } from '@/features/discover/routes';
+import { useT } from '@/i18n';
 
 /** The in-app browser needs the phone app; a web page cannot read another site's page. */
 export default function ImportFromPageScreen() {
+  const t = useT();
   const close = () => (router.canGoBack() ? router.back() : router.replace(DISCOVER_HOME));
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <TopBar leftLabel="‹ Khám phá" onLeft={close} />
+        <TopBar leftLabel={t.discover.back} onLeft={close} />
         <ThemedText themeColor="textSecondary">
-          Mở trang trong app chỉ có trên app điện thoại. Hãy dán link này trên điện thoại.
+          {t.discover.browser.phoneOnly}
         </ThemedText>
       </SafeAreaView>
     </ThemedView>

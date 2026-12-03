@@ -11,6 +11,8 @@ type Props = {
   subtitle?: string;
   /** Buttons on the right side of the panel. */
   actions?: ReactNode;
+  /** A small control in the top-right corner, at the end of the string of lights. */
+  corner?: ReactNode;
   children?: ReactNode;
 };
 
@@ -29,12 +31,12 @@ function titleSize(title: string) {
  * The panel every screen opens with: a night window with a string of fairy lights across the
  * top and a strip of washi tape holding it to the page.
  */
-export function SceneHeader({ title, subtitle, actions, children }: Props) {
+export function SceneHeader({ title, subtitle, actions, corner, children }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.wrap}>
       <View style={[styles.panel, { backgroundColor: theme.scene }]}>
-        <View style={styles.lights} pointerEvents="none">
+        <View style={[styles.lights, corner ? styles.lightsBesideCorner : null]} pointerEvents="none">
           {Array.from({ length: BULBS }, (_, i) => {
             // A parabola: ends high, middle low, like a string hung at both ends.
             const x = i / (BULBS - 1);
@@ -54,6 +56,8 @@ export function SceneHeader({ title, subtitle, actions, children }: Props) {
             );
           })}
         </View>
+
+        {corner ? <View style={styles.corner}>{corner}</View> : null}
 
         <View style={styles.top}>
           <View style={styles.titles}>
@@ -85,6 +89,23 @@ type HeaderButtonProps = {
   /** Filled with lamp-light instead of outlined. */
   filled?: boolean;
 };
+
+/** A small outlined label button for the header's corner, e.g. the language. */
+export function CornerButton({ label, onPress, accessibilityLabel }: Omit<HeaderButtonProps, 'filled'>) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => [styles.cornerButton, { borderColor: theme.sceneMuted }, pressed && styles.pressed]}>
+      <ThemedText type="small" style={[styles.cornerLabel, { color: theme.sceneMuted }]}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
 
 /** A round-ended button for the header panel. */
 export function HeaderButton({ label, onPress, accessibilityLabel, filled = false }: HeaderButtonProps) {
@@ -129,6 +150,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+  },
+  lightsBesideCorner: {
+    right: 64,
+  },
+  corner: {
+    position: 'absolute',
+    top: 6,
+    right: Spacing.three,
+  },
+  cornerButton: {
+    height: 22,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
+  cornerLabel: {
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.8,
   },
   bulb: {
     width: 7,

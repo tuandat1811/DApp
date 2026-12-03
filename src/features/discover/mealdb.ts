@@ -1,4 +1,5 @@
 import type { RecipeInput } from '@/features/recipes/recipe-repository';
+import { getT } from '@/i18n';
 
 import { toVietnameseIngredient } from './ingredient-dictionary';
 import { parseAmount } from './ingredient-line';
@@ -21,7 +22,7 @@ type RawMeal = Record<string, string | null>;
 
 async function get(path: string): Promise<{ meals: RawMeal[] | null }> {
   const res = await fetch(BASE + path);
-  if (!res.ok) throw new Error(`TheMealDB trả về lỗi ${res.status}`);
+  if (!res.ok) throw new Error(getT().discover.errors.mealDb(res.status));
   return res.json();
 }
 

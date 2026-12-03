@@ -16,7 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { parseIngredientLine } from '@/features/discover/ingredient-line';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import {
   addShoppingItem,
   deleteShoppingItem,
@@ -27,9 +27,12 @@ import {
 } from '@/features/shopping/shopping-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { formatQuantity } from '@/lib/number';
+import { useT } from '@/i18n';
+import { unitLabel } from '@/i18n/units';
 
 export default function ShoppingScreen() {
   const theme = useTheme();
+  const t = useT();
   const { data: items } = useShoppingList();
   const [draft, setDraft] = useState('');
   const [putAway, setPutAway] = useState<number | null>(null);
@@ -53,10 +56,10 @@ export default function ShoppingScreen() {
 
   const subtitle =
     items.length === 0
-      ? 'Danh sách trống'
+      ? t.shopping.emptySubtitle
       : toBuy.length === 0
-        ? 'Đã mua đủ'
-        : `Còn ${toBuy.length} món cần mua`;
+        ? t.shopping.allBought
+        : t.shopping.toBuy(toBuy.length);
 
   return (
     <ThemedView style={styles.container}>
@@ -64,7 +67,7 @@ export default function ShoppingScreen() {
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <SceneHeader title="Đi chợ" subtitle={subtitle} />
+          <SceneHeader title={t.shopping.title} subtitle={subtitle} />
 
           <ScrollView
             style={styles.list}
@@ -73,15 +76,14 @@ export default function ShoppingScreen() {
             {putAway != null && putAway > 0 && (
               <View style={[styles.notice, { backgroundColor: theme.backgroundElement, borderLeftColor: theme.success }]}>
                 <ThemedText type="small" style={{ color: theme.success }}>
-                  Đã cất {putAway} món vào tủ lạnh. Vào tab Tủ lạnh để thêm hạn sử dụng.
+                  {t.shopping.putAwayNotice(putAway)}
                 </ThemedText>
               </View>
             )}
 
             {items.length === 0 ? (
               <ThemedText themeColor="textSecondary" style={styles.empty}>
-                Chưa cần mua gì. Thêm món ở ô bên dưới, hoặc bấm &quot;Thêm món còn thiếu vào Đi chợ&quot;
-                trong một công thức.
+                {t.shopping.empty}
               </ThemedText>
             ) : null}
 
@@ -99,7 +101,7 @@ export default function ShoppingScreen() {
             {inBasket.length > 0 && (
               <View style={styles.section}>
                 <ThemedText type="smallBold" themeColor="textSecondary">
-                  Trong giỏ ({inBasket.length})
+                  {t.shopping.inBasket(inBasket.length)}
                 </ThemedText>
                 <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
                   {inBasket.map((item, index) => (
@@ -118,7 +120,7 @@ export default function ShoppingScreen() {
                     pressed && styles.dimmed,
                   ]}>
                   <ThemedText type="smallBold" themeColor="onAccent">
-                    Cất {inBasket.length} món vào tủ lạnh
+                    {t.shopping.putAway(inBasket.length)}
                   </ThemedText>
                 </Pressable>
               </View>
@@ -131,7 +133,7 @@ export default function ShoppingScreen() {
               onChangeText={setDraft}
               onSubmitEditing={submit}
               submitBehavior="submit"
-              placeholder="Thêm món, vd. 500 g thịt bò"
+              placeholder={t.shopping.placeholder}
               placeholderTextColor={theme.textSecondary}
               returnKeyType="done"
               style={[
@@ -149,7 +151,7 @@ export default function ShoppingScreen() {
                 (!draft.trim() || pressed) && styles.dimmed,
               ]}>
               <ThemedText type="smallBold" themeColor="onAccent">
-                Thêm
+                {t.common.add}
               </ThemedText>
             </Pressable>
           </View>
@@ -161,7 +163,8 @@ export default function ShoppingScreen() {
 
 function ShoppingItemRow({ item }: { item: ShoppingRow }) {
   const theme = useTheme();
-  const amount = formatQuantity(item.quantity, item.unit) || item.unit;
+  const t = useT();
+  const amount = formatQuantity(item.quantity, item.unit) || (item.unit && unitLabel(item.unit));
 
   return (
     <View style={styles.row}>
@@ -188,11 +191,11 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
         <ThemedText
           themeColor={item.checked ? 'textSecondary' : 'text'}
           style={item.checked && styles.doneText}>
-          {displayName(item.name)}
+          {ingredientLabel(item.name)}
         </ThemedText>
         {item.recipeTitle ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            cho món {item.recipeTitle}
+            {t.shopping.forRecipe(item.recipeTitle)}
           </ThemedText>
         ) : null}
       </Pressable>
@@ -207,7 +210,7 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
         hitSlop={8}
         onPress={() => deleteShoppingItem(item.id)}
         accessibilityRole="button"
-        accessibilityLabel={`Bỏ ${item.name} khỏi danh sách`}
+        accessibilityLabel={t.shopping.remove(ingredientLabel(item.name))}
         style={({ pressed }) => [styles.action, pressed && styles.dimmed]}>
         <ThemedText type="small" themeColor="textSecondary">
           ✕

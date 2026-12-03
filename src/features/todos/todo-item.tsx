@@ -5,6 +5,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { Todo } from '@/db/schema';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { shortDate, type DateKey } from '@/lib/date';
 
 import { TodoDetail } from './todo-detail';
@@ -20,6 +21,7 @@ type Props = {
 /** The checkbox ticks the task; anywhere else on the row opens its detail sheet. */
 export function TodoItem({ todo, day, today }: Props) {
   const theme = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const carriedOver = todo.dueDate < day;
 
@@ -44,7 +46,7 @@ export function TodoItem({ todo, day, today }: Props) {
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityHint="Mở chi tiết để sửa hoặc chuyển ngày"
+        accessibilityHint={t.todos.openHint}
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
         <ThemedText
           themeColor={todo.done ? 'textSecondary' : 'text'}
@@ -53,7 +55,7 @@ export function TodoItem({ todo, day, today }: Props) {
         </ThemedText>
         {carriedOver && (
           <ThemedText type="small" style={{ color: theme.danger }}>
-            Từ {shortDate(todo.dueDate)}
+            {t.todos.carriedFrom(shortDate(todo.dueDate))}
           </ThemedText>
         )}
       </Pressable>
@@ -62,7 +64,7 @@ export function TodoItem({ todo, day, today }: Props) {
         hitSlop={8}
         onPress={() => deleteTodo(todo.id)}
         accessibilityRole="button"
-        accessibilityLabel="Xoá"
+        accessibilityLabel={t.common.delete}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
         <ThemedText type="small" themeColor="textSecondary">
           ✕

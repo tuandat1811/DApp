@@ -19,6 +19,7 @@ import { useStoredIngredientNames } from '@/features/discover/suggestions';
 import { displayName, normalizeName } from '@/features/ingredients/ingredient-repository';
 import { findSavedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useLanguage, useT } from '@/i18n';
 
 export default function MealScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,21 +29,22 @@ export default function MealScreen() {
     staleTime: 24 * 60 * 60 * 1000,
   });
 
+  const t = useT();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(DISCOVER_HOME));
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <TopBar leftLabel="‹ Khám phá" onLeft={goBack} />
+        <TopBar leftLabel={t.discover.back} onLeft={goBack} />
         {meal.isPending ? (
           <ActivityIndicator style={styles.loading} />
         ) : meal.isError ? (
           <ThemedText themeColor="textSecondary" style={styles.empty}>
-            Không tải được món này. Kiểm tra kết nối mạng rồi thử lại.
+            {t.discover.meal.loadError}
           </ThemedText>
         ) : meal.data == null ? (
           <ThemedText themeColor="textSecondary" style={styles.empty}>
-            Không tìm thấy món này trên TheMealDB.
+            {t.discover.meal.notFound}
           </ThemedText>
         ) : (
           <MealBody meal={meal.data} />
@@ -54,6 +56,8 @@ export default function MealScreen() {
 
 function MealBody({ meal }: { meal: MealDetail }) {
   const theme = useTheme();
+  const t = useT();
+  const { locale } = useLanguage();
   const { data: stored } = useStoredIngredientNames();
   // Follows saves and deletes, so the button is right after coming back.
   const { data: savedId } = useDbQuery(() => findSavedRecipe('api', meal.id), [meal.id], ['recipes'], null as number | null);
@@ -101,13 +105,19 @@ function MealBody({ meal }: { meal: MealDetail }) {
           pressed && styles.pressed,
         ]}>
         <ThemedText type="smallBold" themeColor={savedId ? 'text' : 'onAccent'}>
-          {saving ? 'Đang lưu…' : savedId ? 'Đã có trong sổ · Mở công thức' : 'Lưu vào sổ công thức'}
+          {saving ? t.common.saving : savedId ? t.discover.meal.alreadySaved : t.discover.meal.save}
         </ThemedText>
       </Pressable>
 
       <Section
-        title="Nguyên liệu"
-        aside={items.length > 0 ? (have === items.length ? 'Đủ cả trong tủ' : `Trong tủ có ${have}/${items.length}`) : undefined}
+        title={t.recipes.ingredients}
+        aside={
+          items.length > 0
+            ? have === items.length
+              ? t.recipes.allInFridge
+              : t.recipes.inFridgeCount(have, items.length)
+            : undefined
+        }
         asideColor={have === items.length ? theme.success : theme.textSecondary}>
         {items.map((item, index) => (
           <View key={`${item.name}-${index}`}>
@@ -123,8 +133,9 @@ function MealBody({ meal }: { meal: MealDetail }) {
                 ]}
               />
               <View style={styles.flex}>
-                <ThemedText>{displayName(item.vi)}</ThemedText>
-                {item.vi !== item.name ? (
+                {/* TheMealDB names are English; in Vietnamese the saved name leads, the original below. */}
+                <ThemedText>{locale === 'en' ? item.name : displayName(item.vi)}</ThemedText>
+                {locale === 'vi' && item.vi !== item.name ? (
                   <ThemedText type="small" themeColor="textSecondary">
                     {item.name}
                   </ThemedText>
@@ -138,7 +149,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
         ))}
       </Section>
 
-      <Section title="Cách làm" aside="tiếng Anh">
+      <Section title={t.recipes.steps} aside={t.discover.meal.stepsLanguage}>
         {meal.steps.map((step, index) => (
           <View key={index}>
             {index > 0 && <Divider />}
@@ -155,7 +166,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
       {meal.sourceUrl ? (
         <Pressable onPress={() => Linking.openURL(meal.sourceUrl!)} accessibilityRole="link">
           <ThemedText type="small" style={{ color: theme.accent }}>
-            Xem bài gốc ↗
+            {t.common.viewOriginal}
           </ThemedText>
         </Pressable>
       ) : null}

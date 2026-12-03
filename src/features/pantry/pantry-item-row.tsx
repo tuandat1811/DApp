@@ -2,14 +2,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import type { DateKey } from '@/lib/date';
 
 import { formatQuantity } from '@/lib/number';
 
 import { expiryLabel, expiryStatus } from './expiry';
-import { LOCATION_LABELS, type PantryRow } from './pantry-repository';
+import type { PantryRow } from './pantry-repository';
 
 type Props = {
   item: PantryRow;
@@ -21,13 +22,14 @@ type Props = {
 
 export function PantryItemRow({ item, today, showLocation, onPress }: Props) {
   const theme = useTheme();
+  const t = useT();
   const status = expiryStatus(item.expiresAt, today);
   const statusColor =
     status === 'expired' ? theme.danger : status === 'soon' ? theme.warning : theme.textSecondary;
 
   const details = [
     formatQuantity(item.quantity, item.unit),
-    showLocation ? LOCATION_LABELS[item.location] : '',
+    showLocation ? t.fridge.locations[item.location] : '',
     item.note ?? '',
   ].filter(Boolean);
 
@@ -35,7 +37,7 @@ export function PantryItemRow({ item, today, showLocation, onPress }: Props) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityHint="Chạm để sửa"
+      accessibilityHint={t.fridge.tapToEdit}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View
         style={[
@@ -44,7 +46,7 @@ export function PantryItemRow({ item, today, showLocation, onPress }: Props) {
         ]}
       />
       <View style={styles.body}>
-        <ThemedText>{displayName(item.name)}</ThemedText>
+        <ThemedText>{ingredientLabel(item.name)}</ThemedText>
         {details.length > 0 && (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             {details.join(' · ')}

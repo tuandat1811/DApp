@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
-import { pantryItems, recipes, shoppingItems, type StorageLocation } from '@/db/schema';
+import { ingredients, pantryItems, recipes, shoppingItems, type StorageLocation } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { findOrCreateIngredient } from '@/features/ingredients/ingredient-repository';
 import { convert, tidy } from '@/lib/units';
@@ -13,7 +13,8 @@ async function loadShoppingList() {
     .select({
       id: shoppingItems.id,
       ingredientId: shoppingItems.ingredientId,
-      name: shoppingItems.name,
+      // The ingredient's own name (Vietnamese), so it shows in the app's language like elsewhere.
+      name: sql<string>`coalesce(${ingredients.name}, ${shoppingItems.name})`,
       quantity: shoppingItems.quantity,
       unit: shoppingItems.unit,
       checked: shoppingItems.checked,
@@ -22,6 +23,7 @@ async function loadShoppingList() {
     })
     .from(shoppingItems)
     .leftJoin(recipes, eq(shoppingItems.recipeId, recipes.id))
+    .leftJoin(ingredients, eq(shoppingItems.ingredientId, ingredients.id))
     .orderBy(asc(shoppingItems.checked), asc(shoppingItems.createdAt), asc(shoppingItems.id));
 }
 

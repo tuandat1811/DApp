@@ -10,27 +10,30 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { displayName } from '@/features/ingredients/ingredient-repository';
+import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { addShoppingItem } from '@/features/shopping/shopping-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
+import { unitLabel } from '@/i18n/units';
 import { formatMinutes, formatQuantity } from '@/lib/number';
 
 export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: recipe } = useRecipe(Number(id));
+  const t = useT();
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(RECIPES_HOME));
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <TopBar leftLabel="‹ Công thức" onLeft={goBack} />
+        <TopBar leftLabel={t.recipes.back} onLeft={goBack} />
         {recipe === undefined ? null : recipe === null ? (
           <ThemedText themeColor="textSecondary" style={styles.empty}>
-            Không tìm thấy công thức này. Có thể nó đã bị xoá.
+            {t.recipes.notFound}
           </ThemedText>
         ) : (
           <RecipeBody recipe={recipe} />
@@ -42,15 +45,16 @@ export default function RecipeScreen() {
 
 function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   const theme = useTheme();
+  const t = useT();
   const [addedToShopping, setAddedToShopping] = useState(false);
   const [cookedOpen, setCookedOpen] = useState(false);
   /** Shown after "Đã nấu": how many fridge items changed. */
   const [cookedNotice, setCookedNotice] = useState<number | null>(null);
 
   const meta = [
-    recipe.servings ? `${recipe.servings} người` : '',
-    recipe.prepMinutes ? `Sơ chế ${formatMinutes(recipe.prepMinutes)}` : '',
-    recipe.cookMinutes ? `Nấu ${formatMinutes(recipe.cookMinutes)}` : '',
+    recipe.servings ? t.recipes.servings(recipe.servings) : '',
+    recipe.prepMinutes ? t.recipes.prep(formatMinutes(recipe.prepMinutes)) : '',
+    recipe.cookMinutes ? t.recipes.cook(formatMinutes(recipe.cookMinutes)) : '',
   ].filter(Boolean);
 
   const required = recipe.ingredients.filter((i) => !i.optional);
@@ -82,12 +86,12 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           <>
             <HeaderButton
               label={recipe.favorite ? '★' : '☆'}
-              accessibilityLabel={recipe.favorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+              accessibilityLabel={recipe.favorite ? t.recipes.unfavorite : t.recipes.favorite}
               filled={recipe.favorite}
               onPress={() => setFavorite(recipe.id, !recipe.favorite)}
             />
             <HeaderButton
-              label="Sửa"
+              label={t.common.edit}
               onPress={() =>
                 router.push({ pathname: '/recipes/editor', params: { id: String(recipe.id) } })
               }
@@ -107,7 +111,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, styles.flex, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
             <ThemedText type="smallBold" themeColor="onAccent">
-              Bắt đầu nấu
+              {t.recipes.startCooking}
             </ThemedText>
           </Pressable>
         )}
@@ -124,31 +128,31 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
             pressed && styles.pressed,
           ]}>
           <ThemedText type="smallBold" style={{ color: theme.accent }}>
-            Đã nấu
+            {t.recipes.cooked}
           </ThemedText>
         </Pressable>
       </View>
       {cookedNotice != null && (
         <ThemedText type="small" style={{ color: theme.success }}>
           {cookedNotice > 0
-            ? `Đã cập nhật ${cookedNotice} món trong tủ lạnh.`
-            : 'Đã ghi nhận, tủ lạnh giữ nguyên.'}
+            ? t.recipes.cookedChanged(cookedNotice)
+            : t.recipes.cookedUnchanged}
         </ThemedText>
       )}
 
       <Section
-        title="Nguyên liệu"
+        title={t.recipes.ingredients}
         aside={
           required.length > 0
             ? missing.length === 0
-              ? 'Đủ cả trong tủ'
-              : `Trong tủ có ${required.length - missing.length}/${required.length}`
+              ? t.recipes.allInFridge
+              : t.recipes.inFridgeCount(required.length - missing.length, required.length)
             : undefined
         }
         asideColor={missing.length === 0 ? theme.success : theme.textSecondary}>
         {recipe.ingredients.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
-            Chưa ghi nguyên liệu.
+            {t.recipes.noIngredients}
           </ThemedText>
         ) : (
           recipe.ingredients.map((item, index) => (
@@ -163,10 +167,10 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
                 />
                 <View style={styles.flex}>
                   <ThemedText>
-                    {displayName(item.name)}
+                    {ingredientLabel(item.name)}
                     {item.optional ? (
                       <ThemedText type="small" themeColor="textSecondary">
-                        {'  '}(tuỳ chọn)
+                        {'  '}{t.recipes.optionalTag}
                       </ThemedText>
                     ) : null}
                   </ThemedText>
@@ -177,7 +181,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
                   ) : null}
                 </View>
                 <ThemedText type="smallBold" themeColor="textSecondary">
-                  {formatQuantity(item.quantity, item.unit) || item.unit}
+                  {formatQuantity(item.quantity, item.unit) || (item.unit && unitLabel(item.unit))}
                 </ThemedText>
               </View>
             </View>
@@ -196,16 +200,16 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           ]}>
           <ThemedText type="smallBold" themeColor={addedToShopping ? 'text' : 'onAccent'}>
             {addedToShopping
-              ? 'Đã thêm vào Đi chợ · Xem danh sách ›'
-              : `Thêm ${missing.length} món còn thiếu vào Đi chợ`}
+              ? t.recipes.addedToShopping
+              : t.recipes.addMissing(missing.length)}
           </ThemedText>
         </Pressable>
       )}
 
-      <Section title="Cách làm">
+      <Section title={t.recipes.steps}>
         {recipe.steps.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
-            Chưa ghi các bước.
+            {t.recipes.noSteps}
           </ThemedText>
         ) : (
           recipe.steps.map((step, index) => (
@@ -236,7 +240,8 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
       {recipe.sourceUrl ? (
         <Pressable onPress={() => Linking.openURL(recipe.sourceUrl!)} accessibilityRole="link">
           <ThemedText type="small" style={{ color: theme.accent }}>
-            {recipe.source === 'api' ? 'Lấy từ TheMealDB · ' : ''}Xem bài gốc ↗
+            {recipe.source === 'api' ? t.recipes.fromMealDb : ''}
+            {t.common.viewOriginal}
           </ThemedText>
         </Pressable>
       ) : null}

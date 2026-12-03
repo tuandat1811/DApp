@@ -13,14 +13,16 @@ import { STORAGE_LOCATIONS, type StorageLocation } from '@/db/schema';
 import { expiryStatus } from '@/features/pantry/expiry';
 import { PantryItemForm } from '@/features/pantry/pantry-item-form';
 import { PantryItemRow } from '@/features/pantry/pantry-item-row';
-import { LOCATION_LABELS, usePantryItems, type PantryRow } from '@/features/pantry/pantry-repository';
+import { usePantryItems, type PantryRow } from '@/features/pantry/pantry-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { todayKey } from '@/lib/date';
 
 type Filter = StorageLocation | 'all' | 'expiring';
 
 export default function FridgeScreen() {
   const theme = useTheme();
+  const t = useT();
   const [today, setToday] = useState(todayKey);
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<PantryRow | 'new' | null>(null);
@@ -45,8 +47,8 @@ export default function FridgeScreen() {
   const countAt = (loc: StorageLocation) => items.filter((i) => i.location === loc).length;
 
   const warning = [
-    expiredCount > 0 && `${expiredCount} món đã hết hạn`,
-    soonCount > 0 && `${soonCount} món sắp hết hạn`,
+    expiredCount > 0 && t.fridge.expiredCount(expiredCount),
+    soonCount > 0 && t.fridge.soonCount(soonCount),
   ]
     .filter(Boolean)
     .join(', ');
@@ -55,9 +57,9 @@ export default function FridgeScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <SceneHeader
-          title="Tủ lạnh"
-          subtitle={items.length > 0 ? `${items.length} món đang có` : 'Chưa có gì trong tủ'}
-          actions={<HeaderButton label="+ Thêm" filled onPress={() => setEditing('new')} />}
+          title={t.fridge.title}
+          subtitle={items.length > 0 ? t.fridge.count(items.length) : t.fridge.emptySubtitle}
+          actions={<HeaderButton label={t.common.addNew} filled onPress={() => setEditing('new')} />}
         />
 
         {warning !== '' && (
@@ -79,17 +81,17 @@ export default function FridgeScreen() {
 
         <View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            <Chip label={`Tất cả ${items.length}`} selected={filter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label={t.fridge.filterAll(items.length)} selected={filter === 'all'} onPress={() => setFilter('all')} />
             {STORAGE_LOCATIONS.map((loc) => (
               <Chip
                 key={loc}
-                label={`${LOCATION_LABELS[loc]} ${countAt(loc)}`}
+                label={`${t.fridge.locations[loc]} ${countAt(loc)}`}
                 selected={filter === loc}
                 onPress={() => setFilter(loc)}
               />
             ))}
             <Chip
-              label={`Sắp hết hạn ${expiredCount + soonCount}`}
+              label={t.fridge.filterExpiring(expiredCount + soonCount)}
               selected={filter === 'expiring'}
               onPress={() => setFilter('expiring')}
             />
@@ -115,8 +117,8 @@ export default function FridgeScreen() {
           ListEmptyComponent={
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {items.length === 0
-                ? 'Tủ đang trống. Bấm "+ Thêm" để ghi lại những gì bạn có.'
-                : 'Không có món nào ở đây.'}
+                ? t.fridge.empty
+                : t.fridge.emptyFilter}
             </ThemedText>
           }
         />

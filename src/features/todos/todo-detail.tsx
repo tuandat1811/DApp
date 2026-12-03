@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Todo } from '@/db/schema';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { addDays, fromDateKey, longDate, relativeDayName, type DateKey } from '@/lib/date';
 
 import { deleteTodo, updateTodo } from './todo-repository';
@@ -35,6 +36,7 @@ function nextWeekend(today: DateKey): DateKey {
 /** Opens when a task is tapped: rename it, move it to another day, or delete it. */
 export function TodoDetail({ todo, today, onClose }: Props) {
   const theme = useTheme();
+  const t = useT();
   const [title, setTitle] = useState(todo.title);
   const [day, setDay] = useState<DateKey>(todo.dueDate);
   const [saving, setSaving] = useState(false);
@@ -44,10 +46,10 @@ export function TodoDetail({ todo, today, onClose }: Props) {
   const canSave = title.trim().length > 0 && changed && !saving;
 
   const presets: { label: string; value: DateKey }[] = [
-    { label: 'Hôm nay', value: today },
-    { label: 'Ngày mai', value: addDays(today, 1) },
-    { label: 'Cuối tuần', value: nextWeekend(today) },
-    { label: 'Tuần sau', value: addDays(today, 7) },
+    { label: t.date.today, value: today },
+    { label: t.date.tomorrow, value: addDays(today, 1) },
+    { label: t.todos.weekend, value: nextWeekend(today) },
+    { label: t.todos.nextWeek, value: addDays(today, 7) },
   ];
 
   const save = async () => {
@@ -77,34 +79,34 @@ export function TodoDetail({ todo, today, onClose }: Props) {
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
         <ThemedView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
-              <ThemedText themeColor="textSecondary">Huỷ</ThemedText>
+              <ThemedText themeColor="textSecondary">{t.common.cancel}</ThemedText>
             </Pressable>
-            <ThemedText type="smallBold">{todo.done ? 'Việc đã xong' : 'Việc cần làm'}</ThemedText>
+            <ThemedText type="smallBold">{todo.done ? t.todos.detailDone : t.todos.detailOpen}</ThemedText>
             <Pressable onPress={save} disabled={!canSave} hitSlop={8} accessibilityRole="button">
               <ThemedText
                 type="smallBold"
                 style={{ color: canSave ? theme.accent : theme.textSecondary }}>
-                Lưu
+                {t.common.save}
               </ThemedText>
             </Pressable>
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <Field label="Việc">
+            <Field label={t.todos.fieldTitle}>
               <TextField
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Tên việc"
+                placeholder={t.todos.titlePlaceholder}
                 multiline
                 invalid={title.trim().length === 0}
               />
             </Field>
 
-            <Field label="Ngày">
+            <Field label={t.todos.fieldDay}>
               <View style={styles.row}>
                 {presets.map((p) => (
                   <Chip
@@ -116,15 +118,15 @@ export function TodoDetail({ todo, today, onClose }: Props) {
                 ))}
               </View>
               <View style={styles.dateRow}>
-                <StepButton label="‹" accessibilityLabel="Lùi một ngày" onPress={() => setDay(addDays(day, -1))} />
+                <StepButton label="‹" accessibilityLabel={t.todos.dayBack} onPress={() => setDay(addDays(day, -1))} />
                 <View style={styles.dateText}>
                   <ThemedText type="smallBold">{relativeDayName(day, today)}</ThemedText>
                   <ThemedText type="small" style={{ color: overdue ? theme.danger : theme.textSecondary }}>
                     {longDate(day)}
-                    {overdue ? ' · đã qua' : ''}
+                    {overdue ? t.todos.past : ''}
                   </ThemedText>
                 </View>
-                <StepButton label="›" accessibilityLabel="Thêm một ngày" onPress={() => setDay(addDays(day, 1))} />
+                <StepButton label="›" accessibilityLabel={t.todos.dayForward} onPress={() => setDay(addDays(day, 1))} />
               </View>
             </Field>
 
@@ -140,7 +142,7 @@ export function TodoDetail({ todo, today, onClose }: Props) {
               <ThemedText
                 type="smallBold"
                 style={{ color: confirmDelete ? theme.background : theme.danger }}>
-                {confirmDelete ? 'Bấm lần nữa để xoá' : 'Xoá việc này'}
+                {confirmDelete ? t.common.tapAgainToDelete : t.todos.deleteTodo}
               </ThemedText>
             </Pressable>
           </ScrollView>

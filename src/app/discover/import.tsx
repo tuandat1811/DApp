@@ -13,6 +13,7 @@ import { parseRecipePage, type ImportedRecipe } from '@/features/discover/recipe
 import { DISCOVER_HOME } from '@/features/discover/routes';
 import { saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /**
  * Run in the page after every load: hands the page's schema.org JSON-LD back to the app.
@@ -50,6 +51,7 @@ type Status = { kind: 'loading' } | { kind: 'none' } | { kind: 'found'; recipe: 
  */
 export default function ImportFromPageScreen() {
   const theme = useTheme();
+  const t = useT();
   const { url } = useLocalSearchParams<{ url: string }>();
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [saving, setSaving] = useState(false);
@@ -89,7 +91,7 @@ export default function ImportFromPageScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
-        <TopBar leftLabel="Huỷ" onLeft={close} title={host} />
+        <TopBar leftLabel={t.common.cancel} onLeft={close} title={host} />
 
         <View style={[styles.browser, { borderColor: theme.border }]}>
           <Browser
@@ -108,13 +110,12 @@ export default function ImportFromPageScreen() {
             <View style={styles.panelRow}>
               <ActivityIndicator />
               <ThemedText type="small" themeColor="textSecondary">
-                Đang tải trang…
+                {t.discover.browser.loading}
               </ThemedText>
             </View>
           ) : status.kind === 'none' ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Chưa thấy công thức trên trang này. Nếu trang đang hiện bước xác minh, hãy làm theo;
-              app sẽ đọc lại khi trang tải xong.
+              {t.discover.browser.noRecipe}
             </ThemedText>
           ) : (
             <>
@@ -123,7 +124,7 @@ export default function ImportFromPageScreen() {
                   {status.recipe.title}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {status.recipe.ingredients.length} nguyên liệu · {status.recipe.steps.length} bước
+                  {t.discover.browser.summary(status.recipe.ingredients.length, status.recipe.steps.length)}
                 </ThemedText>
               </View>
               <Pressable
@@ -136,7 +137,7 @@ export default function ImportFromPageScreen() {
                   (pressed || saving) && styles.dimmed,
                 ]}>
                 <ThemedText type="smallBold" themeColor="onAccent">
-                  {saving ? 'Đang lưu…' : 'Lưu vào sổ công thức'}
+                  {saving ? t.common.saving : t.discover.meal.save}
                 </ThemedText>
               </Pressable>
             </>
