@@ -44,14 +44,11 @@ export async function toggleTodo(todo: Todo, today: DateKey) {
     .where(eq(todos.id, todo.id));
 }
 
-export async function renameTodo(id: number, title: string) {
-  const trimmed = title.trim();
-  if (!trimmed) return;
-  await getDb().update(todos).set({ title: trimmed }).where(eq(todos.id, id));
-}
-
-export async function moveTodo(id: number, day: DateKey) {
-  await getDb().update(todos).set({ dueDate: day }).where(eq(todos.id, id));
+/** Saves the detail sheet: new title and/or day in one write. */
+export async function updateTodo(id: number, changes: { title: string; dueDate: DateKey }) {
+  const title = changes.title.trim();
+  if (!title) return;
+  await getDb().update(todos).set({ title, dueDate: changes.dueDate }).where(eq(todos.id, id));
 }
 
 export async function deleteTodo(id: number) {

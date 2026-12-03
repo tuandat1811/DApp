@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { Todo } from '@/db/schema';
 import { useTheme } from '@/hooks/use-theme';
-import { addDays, shortDate, type DateKey } from '@/lib/date';
+import { shortDate, type DateKey } from '@/lib/date';
 
-import { deleteTodo, moveTodo, renameTodo, toggleTodo } from './todo-repository';
+import { TodoDetail } from './todo-detail';
+import { deleteTodo, toggleTodo } from './todo-repository';
 
 type Props = {
   todo: Todo;
@@ -16,20 +17,11 @@ type Props = {
   today: DateKey;
 };
 
+/** The checkbox ticks the task; anywhere else on the row opens its detail sheet. */
 export function TodoItem({ todo, day, today }: Props) {
   const theme = useTheme();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(todo.title);
+  const [open, setOpen] = useState(false);
   const carriedOver = todo.dueDate < day;
-
-  const saveTitle = () => {
-    setEditing(false);
-    if (draft.trim() && draft.trim() !== todo.title) {
-      renameTodo(todo.id, draft);
-    } else {
-      setDraft(todo.title);
-    }
-  };
 
   return (
     <View style={styles.row}>
@@ -49,53 +41,35 @@ export function TodoItem({ todo, day, today }: Props) {
         )}
       </Pressable>
 
-      <View style={styles.body}>
-        {editing ? (
-          <TextInput
-            autoFocus
-            value={draft}
-            onChangeText={setDraft}
-            onSubmitEditing={saveTitle}
-            onBlur={saveTitle}
-            returnKeyType="done"
-            style={[styles.input, { color: theme.text }]}
-          />
-        ) : (
-          <Pressable onPress={() => setEditing(true)} accessibilityHint="Chạm để sửa">
-            <ThemedText
-              themeColor={todo.done ? 'textSecondary' : 'text'}
-              style={todo.done && styles.doneText}>
-              {todo.title}
-            </ThemedText>
-          </Pressable>
-        )}
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityHint="Mở chi tiết để sửa hoặc chuyển ngày"
+        style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+        <ThemedText
+          themeColor={todo.done ? 'textSecondary' : 'text'}
+          style={todo.done && styles.doneText}>
+          {todo.title}
+        </ThemedText>
         {carriedOver && (
           <ThemedText type="small" style={{ color: theme.danger }}>
             Từ {shortDate(todo.dueDate)}
           </ThemedText>
         )}
-      </View>
+      </Pressable>
 
-      {!todo.done && (
-        <Pressable
-          hitSlop={8}
-          onPress={() => moveTodo(todo.id, addDays(day, 1))}
-          accessibilityLabel="Dời sang ngày hôm sau"
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Mai →
-          </ThemedText>
-        </Pressable>
-      )}
       <Pressable
         hitSlop={8}
         onPress={() => deleteTodo(todo.id)}
+        accessibilityRole="button"
         accessibilityLabel="Xoá"
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
         <ThemedText type="small" themeColor="textSecondary">
           ✕
         </ThemedText>
       </Pressable>
+
+      {open && <TodoDetail todo={todo} today={today} onClose={() => setOpen(false)} />}
     </View>
   );
 }
@@ -105,7 +79,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    paddingVertical: Spacing.three,
   },
   checkbox: {
     width: 24,
@@ -123,15 +96,11 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     gap: Spacing.half,
+    // The padding lives here so the whole row height is tappable.
+    paddingVertical: Spacing.three,
   },
   doneText: {
     textDecorationLine: 'line-through',
-  },
-  input: {
-    fontFamily: Fonts.body,
-    fontSize: 16,
-    lineHeight: 24,
-    padding: 0,
   },
   action: {
     paddingHorizontal: Spacing.one,
