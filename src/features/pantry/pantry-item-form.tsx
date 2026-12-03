@@ -6,15 +6,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
-  type TextInputProps,
 } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { Field, TextField as Input } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { STORAGE_LOCATIONS, type Ingredient, type StorageLocation } from '@/db/schema';
 import {
   displayName,
@@ -235,28 +234,6 @@ export function PantryItemForm({ item, defaultLocation, today, onClose }: Props)
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.field}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      {children}
-    </View>
-  );
-}
-
-function Input({ style, ...props }: TextInputProps) {
-  const theme = useTheme();
-  return (
-    <TextInput
-      placeholderTextColor={theme.textSecondary}
-      {...props}
-      style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }, style]}
-    />
-  );
-}
-
 function StepButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => pressed && styles.pressed}>
@@ -292,9 +269,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     gap: Spacing.four,
   },
-  field: {
-    gap: Spacing.two,
-  },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -309,13 +283,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  input: {
-    fontFamily: Fonts.body,
-    fontSize: 16,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + 2,
-    borderRadius: Radius.input,
   },
   dateRow: {
     flexDirection: 'row',

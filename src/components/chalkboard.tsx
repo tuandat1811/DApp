@@ -14,6 +14,13 @@ type Props = {
   children?: ReactNode;
 };
 
+/** Short titles get big chalk letters; long ones (recipe names) step down so they fit. */
+function titleSize(title: string) {
+  if (title.length <= 10) return null;
+  if (title.length <= 20) return { fontSize: 34, lineHeight: 40 };
+  return { fontSize: 28, lineHeight: 34 };
+}
+
 /** The café chalkboard sign every screen opens with. */
 export function Chalkboard({ title, subtitle, actions, children }: Props) {
   const theme = useTheme();
@@ -22,7 +29,10 @@ export function Chalkboard({ title, subtitle, actions, children }: Props) {
       <View style={[styles.board, { backgroundColor: theme.chalkboard }]}>
         <View style={styles.top}>
           <View style={styles.titles}>
-            <ThemedText type="display" style={{ color: theme.chalk }} numberOfLines={1}>
+            <ThemedText
+              type="display"
+              style={[{ color: theme.chalk }, titleSize(title)]}
+              numberOfLines={3}>
               {title}
             </ThemedText>
             {subtitle ? (

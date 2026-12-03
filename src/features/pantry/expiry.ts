@@ -23,11 +23,3 @@ export function expiryLabel(expiresAt: DateKey | null, today: DateKey): string {
   if (days <= SOON_DAYS) return `Còn ${days} ngày`;
   return `HSD ${shortDate(expiresAt)}`;
 }
-
-/** 1.5 → "1,5"; drops trailing zeros. */
-export function formatQuantity(quantity: number | null, unit: string | null): string {
-  // A bare unit ("quả") says nothing without a number.
-  if (quantity == null) return '';
-  const n = Number(quantity.toFixed(2)).toString().replace('.', ',');
-  return unit ? `${n} ${unit}` : n;
-}

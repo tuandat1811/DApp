@@ -6,7 +6,9 @@ import { displayName } from '@/features/ingredients/ingredient-repository';
 import { useTheme } from '@/hooks/use-theme';
 import type { DateKey } from '@/lib/date';
 
-import { expiryLabel, expiryStatus, formatQuantity } from './expiry';
+import { formatQuantity } from '@/lib/number';
+
+import { expiryLabel, expiryStatus } from './expiry';
 import { LOCATION_LABELS, type PantryRow } from './pantry-repository';
 
 type Props = {

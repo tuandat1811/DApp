@@ -1,0 +1,179 @@
+import { asc, desc, eq, sql } from 'drizzle-orm';
+
+import { getDb } from '@/db/client';
+import { ingredients, recipeIngredients, recipes, recipeSteps } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import { findOrCreateIngredient } from '@/features/ingredients/ingredient-repository';
+
+/** Tables a recipe view depends on; "what's in the fridge" included. */
+const RECIPE_TABLES = [
+  'recipes',
+  'recipe_ingredients',
+  'recipe_steps',
+  'ingredients',
+  'pantry_items',
+] as const;
+
+// ---------- list ----------
+
+async function loadRecipeSummaries() {
+  return getDb()
+    .select({
+      id: recipes.id,
+      title: recipes.title,
+      description: recipes.description,
+      servings: recipes.servings,
+      prepMinutes: recipes.prepMinutes,
+      cookMinutes: recipes.cookMinutes,
+      favorite: recipes.favorite,
+      // Outer columns are written out with their table name on purpose: in a single-table
+      // select Drizzle renders ${recipes.id} as a bare "id", which inside the subquery
+      // would mean ri.id instead of the recipe's id.
+      /** Required (non-optional) ingredients. */
+      ingredientCount: sql<number>`(
+        select count(*) from recipe_ingredients ri
+        where ri.recipe_id = "recipes"."id" and ri.optional = 0)`,
+      /** Required ingredients that are currently in the fridge, freezer or pantry. */
+      haveCount: sql<number>`(
+        select count(*) from recipe_ingredients ri
+        where ri.recipe_id = "recipes"."id" and ri.optional = 0
+          and exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id))`,
+    })
+    .from(recipes)
+    .orderBy(desc(recipes.favorite), desc(recipes.updatedAt));
+}
+
+export type RecipeSummary = Awaited<ReturnType<typeof loadRecipeSummaries>>[number];
+
+export function useRecipeSummaries() {
+  return useDbQuery(loadRecipeSummaries, [], RECIPE_TABLES, [] as RecipeSummary[]);
+}
+
+// ---------- detail ----------
+
+export async function loadRecipe(id: number) {
+  const db = getDb();
+  const [recipe] = await db.select().from(recipes).where(eq(recipes.id, id));
+  if (!recipe) return null;
+
+  const items = await db
+    .select({
+      id: recipeIngredients.id,
+      ingredientId: recipeIngredients.ingredientId,
+      name: ingredients.name,
+      quantity: recipeIngredients.quantity,
+      unit: recipeIngredients.unit,
+      note: recipeIngredients.note,
+      optional: recipeIngredients.optional,
+      inPantry: sql<number>`exists (
+        select 1 from pantry_items p where p.ingredient_id = "recipe_ingredients"."ingredient_id")`,
+    })
+    .from(recipeIngredients)
+    .innerJoin(ingredients, eq(recipeIngredients.ingredientId, ingredients.id))
+    .where(eq(recipeIngredients.recipeId, id))
+    .orderBy(asc(recipeIngredients.sortOrder));
+
+  const steps = await db
+    .select()
+    .from(recipeSteps)
+    .where(eq(recipeSteps.recipeId, id))
+    .orderBy(asc(recipeSteps.sortOrder));
+
+  return {
+    ...recipe,
+    ingredients: items.map((i) => ({ ...i, inPantry: Boolean(i.inPantry) })),
+    steps,
+  };
+}
+
+export type RecipeDetail = NonNullable<Awaited<ReturnType<typeof loadRecipe>>>;
+
+/** `undefined` while loading, `null` if the recipe does not exist (e.g. just deleted). */
+export function useRecipe(id: number) {
+  return useDbQuery(
+    () => loadRecipe(id),
+    [id],
+    RECIPE_TABLES,
+    undefined as RecipeDetail | null | undefined,
+  );
+}
+
+// ---------- writes ----------
+
+export type RecipeInput = {
+  title: string;
+  description: string | null;
+  servings: number | null;
+  prepMinutes: number | null;
+  cookMinutes: number | null;
+  ingredients: {
+    name: string;
+    quantity: number | null;
+    unit: string | null;
+    note: string | null;
+    optional: boolean;
+  }[];
+  steps: string[];
+};
+
+const trimOrNull = (s: string | null) => s?.trim() || null;
+
+/** Creates the recipe when `id` is null, otherwise replaces it. Returns its id. */
+export async function saveRecipe(id: number | null, input: RecipeInput): Promise<number> {
+  const db = getDb();
+
+  // Resolve ingredient names first so the writes below run back to back.
+  const ingredientIds: number[] = [];
+  for (const item of input.ingredients) {
+    ingredientIds.push(await findOrCreateIngredient(item.name, trimOrNull(item.unit)));
+  }
+
+  const values = {
+    title: input.title.trim(),
+    description: trimOrNull(input.description),
+    servings: input.servings,
+    prepMinutes: input.prepMinutes,
+    cookMinutes: input.cookMinutes,
+    updatedAt: new Date(),
+  };
+
+  let recipeId: number;
+  if (id == null) {
+    const [created] = await db.insert(recipes).values(values).returning({ id: recipes.id });
+    recipeId = created.id;
+  } else {
+    recipeId = id;
+    await db.update(recipes).set(values).where(eq(recipes.id, id));
+    await db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id));
+    await db.delete(recipeSteps).where(eq(recipeSteps.recipeId, id));
+  }
+
+  if (input.ingredients.length > 0) {
+    await db.insert(recipeIngredients).values(
+      input.ingredients.map((item, i) => ({
+        recipeId,
+        ingredientId: ingredientIds[i],
+        quantity: item.quantity,
+        unit: trimOrNull(item.unit),
+        note: trimOrNull(item.note),
+        optional: item.optional,
+        sortOrder: i,
+      })),
+    );
+  }
+  if (input.steps.length > 0) {
+    await db
+      .insert(recipeSteps)
+      .values(input.steps.map((text, i) => ({ recipeId, sortOrder: i, text: text.trim() })));
+  }
+  return recipeId;
+}
+
+export async function setFavorite(id: number, favorite: boolean) {
+  await getDb().update(recipes).set({ favorite }).where(eq(recipes.id, id));
+}
+
+/** Ingredients and steps go with it (ON DELETE CASCADE). */
+export async function deleteRecipe(id: number) {
+  await getDb().delete(recipes).where(eq(recipes.id, id));
+}

@@ -1,0 +1,275 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ChalkButton, Chalkboard } from '@/components/chalkboard';
+import { Divider } from '@/components/divider';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { TopBar } from '@/components/top-bar';
+import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { displayName } from '@/features/ingredients/ingredient-repository';
+import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
+import { addTodo } from '@/features/todos/todo-repository';
+import { RECIPES_HOME } from '@/features/recipes/routes';
+import { useTheme } from '@/hooks/use-theme';
+import { todayKey } from '@/lib/date';
+import { formatMinutes, formatQuantity } from '@/lib/number';
+
+export default function RecipeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: recipe } = useRecipe(Number(id));
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(RECIPES_HOME));
+
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <TopBar leftLabel="‹ Công thức" onLeft={goBack} />
+        {recipe === undefined ? null : recipe === null ? (
+          <ThemedText themeColor="textSecondary" style={styles.empty}>
+            Không tìm thấy công thức này. Có thể nó đã bị xoá.
+          </ThemedText>
+        ) : (
+          <RecipeBody recipe={recipe} />
+        )}
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
+  const theme = useTheme();
+  const [addedToTodo, setAddedToTodo] = useState(false);
+
+  const meta = [
+    recipe.servings ? `${recipe.servings} người` : '',
+    recipe.prepMinutes ? `Sơ chế ${formatMinutes(recipe.prepMinutes)}` : '',
+    recipe.cookMinutes ? `Nấu ${formatMinutes(recipe.cookMinutes)}` : '',
+  ].filter(Boolean);
+
+  const required = recipe.ingredients.filter((i) => !i.optional);
+  const missing = required.filter((i) => !i.inPantry);
+
+  const addMissingToTodo = async () => {
+    const names = missing.map((i) => displayName(i.name)).join(', ');
+    await addTodo(`Mua cho món ${recipe.title}: ${names}`, todayKey());
+    setAddedToTodo(true);
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Chalkboard
+        title={recipe.title}
+        subtitle={meta.join(' · ') || undefined}
+        actions={
+          <>
+            <ChalkButton
+              label={recipe.favorite ? '★' : '☆'}
+              accessibilityLabel={recipe.favorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+              filled={recipe.favorite}
+              onPress={() => setFavorite(recipe.id, !recipe.favorite)}
+            />
+            <ChalkButton
+              label="Sửa"
+              onPress={() =>
+                router.push({ pathname: '/recipes/editor', params: { id: String(recipe.id) } })
+              }
+            />
+          </>
+        }
+      />
+
+      {recipe.description ? (
+        <ThemedText themeColor="textSecondary">{recipe.description}</ThemedText>
+      ) : null}
+
+      <Section
+        title="Nguyên liệu"
+        aside={
+          required.length > 0
+            ? missing.length === 0
+              ? 'Đủ cả trong tủ'
+              : `Trong tủ có ${required.length - missing.length}/${required.length}`
+            : undefined
+        }
+        asideColor={missing.length === 0 ? theme.success : theme.textSecondary}>
+        {recipe.ingredients.length === 0 ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
+            Chưa ghi nguyên liệu.
+          </ThemedText>
+        ) : (
+          recipe.ingredients.map((item, index) => (
+            <View key={item.id}>
+              {index > 0 && <Divider />}
+              <View style={styles.ingredientRow}>
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: item.inPantry ? theme.success : 'transparent', borderColor: item.inPantry ? theme.success : theme.textSecondary },
+                  ]}
+                />
+                <View style={styles.flex}>
+                  <ThemedText>
+                    {displayName(item.name)}
+                    {item.optional ? (
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {'  '}(tuỳ chọn)
+                      </ThemedText>
+                    ) : null}
+                  </ThemedText>
+                  {item.note ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {item.note}
+                    </ThemedText>
+                  ) : null}
+                </View>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {formatQuantity(item.quantity, item.unit) || item.unit}
+                </ThemedText>
+              </View>
+            </View>
+          ))
+        )}
+      </Section>
+
+      {missing.length > 0 && (
+        <Pressable
+          onPress={addMissingToTodo}
+          disabled={addedToTodo}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: addedToTodo ? theme.backgroundSelected : theme.accent },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="smallBold" themeColor={addedToTodo ? 'text' : 'onAccent'}>
+            {addedToTodo
+              ? 'Đã thêm vào Việc cần làm hôm nay'
+              : `Thêm ${missing.length} món còn thiếu vào Việc cần làm`}
+          </ThemedText>
+        </Pressable>
+      )}
+
+      <Section title="Cách làm">
+        {recipe.steps.length === 0 ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
+            Chưa ghi các bước.
+          </ThemedText>
+        ) : (
+          recipe.steps.map((step, index) => (
+            <View key={step.id}>
+              {index > 0 && <Divider />}
+              <View style={styles.stepRow}>
+                <ThemedText type="display" style={[styles.stepNumber, { color: theme.wood }]}>
+                  {index + 1}
+                </ThemedText>
+                <ThemedText style={styles.flex}>{step.text}</ThemedText>
+              </View>
+            </View>
+          ))
+        )}
+      </Section>
+    </ScrollView>
+  );
+}
+
+function Section({
+  title,
+  aside,
+  asideColor,
+  children,
+}: {
+  title: string;
+  aside?: string;
+  asideColor?: string;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <ThemedText type="subtitle">{title}</ThemedText>
+        {aside ? (
+          <ThemedText type="smallBold" style={{ color: asideColor }}>
+            {aside}
+          </ThemedText>
+        ) : null}
+      </View>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  safeArea: {
+    flex: 1,
+    maxWidth: MaxContentWidth,
+    paddingHorizontal: Spacing.three,
+    paddingBottom: BottomTabInset,
+  },
+  content: {
+    gap: Spacing.four,
+    paddingBottom: Spacing.five,
+  },
+  flex: {
+    flex: 1,
+  },
+  empty: {
+    textAlign: 'center',
+    marginTop: Spacing.six,
+  },
+  section: {
+    gap: Spacing.two,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  card: {
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.three,
+  },
+  cardEmpty: {
+    paddingVertical: Spacing.three,
+  },
+  ingredientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1.5,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  stepNumber: {
+    fontSize: 32,
+    lineHeight: 34,
+    minWidth: 24,
+  },
+  button: {
+    borderRadius: Radius.input,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    alignItems: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+});
