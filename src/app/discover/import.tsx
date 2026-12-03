@@ -11,7 +11,7 @@ import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { importedToRecipeInput } from '@/features/discover/import-from-link';
 import { parseRecipePage, type ImportedRecipe } from '@/features/discover/recipe-page';
 import { DISCOVER_HOME } from '@/features/discover/routes';
-import { saveRecipe } from '@/features/recipes/recipe-repository';
+import { findImportedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
@@ -42,7 +42,11 @@ type BrowserProps = {
 };
 const Browser = WebView as unknown as ComponentType<BrowserProps>;
 
-type Status = { kind: 'loading' } | { kind: 'none' } | { kind: 'found'; recipe: ImportedRecipe };
+type Status =
+  | { kind: 'loading' }
+  | { kind: 'none' }
+  /** `pageUrl`: where the page ended up after redirects; saved as the recipe's link. */
+  | { kind: 'found'; recipe: ImportedRecipe; pageUrl: string };
 
 /**
  * Import from a site that turns away the app's plain download (e.g. behind Cloudflare):
@@ -60,10 +64,10 @@ export default function ImportFromPageScreen() {
 
   const onMessage = (event: WebViewMessageEvent) => {
     try {
-      const { blocks } = JSON.parse(event.nativeEvent.data) as { blocks: string[] };
+      const { url: pageUrl, blocks } = JSON.parse(event.nativeEvent.data) as { url?: string; blocks: string[] };
       const html = blocks.map((b) => `<script type="application/ld+json">${b}</script>`).join('');
       const recipe = parseRecipePage(html);
-      setStatus(recipe ? { kind: 'found', recipe } : { kind: 'none' });
+      setStatus(recipe ? { kind: 'found', recipe, pageUrl: pageUrl || url } : { kind: 'none' });
     } catch {
       setStatus({ kind: 'none' });
     }
@@ -73,7 +77,10 @@ export default function ImportFromPageScreen() {
     if (status.kind !== 'found' || saving) return;
     setSaving(true);
     try {
-      const id = await saveRecipe(null, importedToRecipeInput(status.recipe, url));
+      // Either link may already be in the book; open that recipe instead of saving it twice.
+      const id =
+        (await findImportedRecipe([status.pageUrl, url])) ??
+        (await saveRecipe(null, importedToRecipeInput(status.recipe, status.pageUrl)));
       close();
       router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, { withAnchor: true });
     } finally {

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
 import { ingredients, recipeIngredients, recipes, recipeSteps, type RecipeSource } from '@/db/schema';
@@ -133,7 +133,19 @@ export async function findSavedRecipe(source: RecipeSource, externalId: string):
   return row?.id ?? null;
 }
 
-const trimOrNull = (s: string | null) => s?.trim() || null;
+/** Id of a recipe already imported from one of these links, or null. */
+export async function findImportedRecipe(urls: string[]): Promise<number | null> {
+  const links = [...new Set(urls.filter(Boolean))];
+  if (links.length === 0) return null;
+  const [row] = await getDb()
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(and(eq(recipes.source, 'url'), inArray(recipes.sourceUrl, links)))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+const trimOrNull =(s: string | null) => s?.trim() || null;
 
 /** Creates the recipe when `id` is null, otherwise replaces it. Returns its id. */
 export async function saveRecipe(id: number | null, input: RecipeInput): Promise<number> {

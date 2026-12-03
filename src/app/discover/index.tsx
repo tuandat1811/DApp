@@ -15,12 +15,13 @@ import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/th
 import {
   fetchRecipeFromLink,
   importedToRecipeInput,
+  normalizeLink,
   PageBlockedError,
 } from '@/features/discover/import-from-link';
 import { mealsByIngredient, searchMeals, type MealSummary } from '@/features/discover/mealdb';
 import { useSuggestions, type CookableRecipe } from '@/features/discover/suggestions';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
-import { saveRecipe } from '@/features/recipes/recipe-repository';
+import { findImportedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
@@ -234,11 +235,17 @@ function LinkImport() {
     if (!link.trim() || busy) return;
     setBusy(true);
     setError(null);
-    try {
-      const { recipe, url } = await fetchRecipeFromLink(link);
-      const id = await saveRecipe(null, importedToRecipeInput(recipe, url));
+    const openRecipe = (id: number) => {
       setLink('');
       router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, { withAnchor: true });
+    };
+    try {
+      // Already imported from this link: open it instead of saving a second copy.
+      const saved = await findImportedRecipe([normalizeLink(link)]);
+      if (saved != null) return openRecipe(saved);
+      const { recipe, url } = await fetchRecipeFromLink(link);
+      const id = (await findImportedRecipe([url])) ?? (await saveRecipe(null, importedToRecipeInput(recipe, url)));
+      openRecipe(id);
     } catch (err) {
       if (err instanceof PageBlockedError && Platform.OS !== 'web') {
         // The site turned the app away; open it in the in-app browser instead.

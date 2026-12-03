@@ -19,6 +19,15 @@ export class PageBlockedError extends Error {
   }
 }
 
+/** The link as it is stored on an imported recipe ("https://Site.com/x " → "https://site.com/x"); '' if invalid. */
+export function normalizeLink(link: string): string {
+  try {
+    return new URL(link.trim()).toString();
+  } catch {
+    return '';
+  }
+}
+
 /** Downloads a recipe page and reads its recipe data. Throws an Error with a message for people. */
 export async function fetchRecipeFromLink(link: string): Promise<{ recipe: ImportedRecipe; url: string }> {
   const t = getT().discover.errors;

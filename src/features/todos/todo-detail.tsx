@@ -45,12 +45,14 @@ export function TodoDetail({ todo, today, onClose }: Props) {
   const changed = title.trim() !== todo.title || day !== todo.dueDate;
   const canSave = title.trim().length > 0 && changed && !saving;
 
-  const presets: { label: string; value: DateKey }[] = [
+  // "Weekend" can land on the same day as another preset (tomorrow on a Friday, next week on a
+  // Saturday); keep only the first chip for each day so two chips never light up together.
+  const presets = [
     { label: t.date.today, value: today },
     { label: t.date.tomorrow, value: addDays(today, 1) },
     { label: t.todos.weekend, value: nextWeekend(today) },
     { label: t.todos.nextWeek, value: addDays(today, 7) },
-  ];
+  ].filter((p, i, all) => all.findIndex((q) => q.value === p.value) === i);
 
   const save = async () => {
     if (!canSave) return;
