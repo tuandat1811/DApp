@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChalkButton, Chalkboard } from '@/components/chalkboard';
@@ -60,6 +61,16 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {recipe.imageUri ? (
+        <Image
+          source={recipe.imageUri}
+          style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
+          contentFit="cover"
+          transition={150}
+          accessibilityLabel={recipe.title}
+        />
+      ) : null}
+
       <Chalkboard
         title={recipe.title}
         subtitle={meta.join(' · ') || undefined}
@@ -171,6 +182,14 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           ))
         )}
       </Section>
+
+      {recipe.sourceUrl ? (
+        <Pressable onPress={() => Linking.openURL(recipe.sourceUrl!)} accessibilityRole="link">
+          <ThemedText type="small" style={{ color: theme.accent }}>
+            {recipe.source === 'api' ? 'Lấy từ TheMealDB · ' : ''}Xem bài gốc ↗
+          </ThemedText>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -220,6 +239,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  image: {
+    width: '100%',
+    aspectRatio: 16 / 10,
+    borderRadius: Radius.card,
   },
   empty: {
     textAlign: 'center',

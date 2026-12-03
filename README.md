@@ -11,7 +11,7 @@ Xây bằng **Expo SDK 58** + **Expo Router**, dữ liệu lưu trên máy bằn
 | Việc cần làm | ✅ Thêm, sửa (chạm vào tên), tick xong, dời sang mai, xoá, chuyển ngày. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
 | Tủ lạnh | ✅ Thêm, sửa, xoá đồ trong ngăn mát, ngăn đá và tủ bếp, kèm số lượng, đơn vị và hạn sử dụng. Gợi ý tên từ nguyên liệu đã có. Cảnh báo món sắp hết hạn (≤ 3 ngày) và đã hết hạn, kèm bộ lọc theo vị trí. |
 | Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Có nút đưa nguyên liệu còn thiếu vào Việc cần làm hôm nay. |
-| Khám phá | ⏳ Chưa làm |
+| Khám phá | ✅ Xếp các món trong sổ theo số nguyên liệu còn thiếu so với tủ, ưu tiên món dùng đồ sắp hết hạn. Gợi ý món trên mạng (TheMealDB) theo từng nguyên liệu trong tủ hoặc theo tên món, xem trước rồi lưu vào sổ. Nhập công thức từ link trang web. |
 
 ## Chạy app
 
@@ -34,6 +34,8 @@ src/
   features/ingredients/ # tìm / tạo nguyên liệu chuẩn hoá (dùng chung cho tủ lạnh và công thức)
   features/recipes/     # công thức: truy vấn (kèm so khớp với tủ lạnh), lưu, xoá
   app/recipes/          # tab Công thức có stack riêng: danh sách → chi tiết [id] → editor
+  app/discover/         # tab Khám phá: gợi ý → xem trước món trên mạng (meal/[id])
+  features/discover/    # TheMealDB, nhập từ link (JSON-LD), tách dòng nguyên liệu, từ điển Việt ↔ Anh, xếp hạng gợi ý
   db/
     schema.ts           # toàn bộ bảng
     client.ts           # mở database (openDb / getDb)
@@ -63,7 +65,14 @@ Màu và font nằm ở `src/constants/theme.ts`.
 - **Web**: SQLite trên web cần `SharedArrayBuffer`, nên trang phải gửi header COOP/COEP. Header được đặt trong plugin `expo-router` ở `app.json`, nên `web.output` phải là `static` (chế độ `single` không gửi các header này). Cũng vì vậy mà database được mở bất đồng bộ (`openDb()`) thay vì lúc import.
 
 - **Dữ liệu tự cập nhật**: màn hình nào cần dữ liệu từ nhiều bảng (ví dụ công thức + tủ lạnh) thì dùng `useDbQuery` (`src/db/use-db-query.ts`). `useLiveQuery` của Drizzle chỉ theo dõi bảng chính của câu truy vấn, nên không đủ cho trường hợp này.
-- **Đường dẫn `/recipes`**: bộ sinh typed routes của SDK này ghi trang danh sách là `/recipes/index`, nhưng đường dẫn đúng khi chạy là `/recipes`. Đường dẫn đúng được khai báo một lần trong `src/features/recipes/routes.ts`.
+- **Đường dẫn `/recipes`**: bộ sinh typed routes của SDK này ghi trang danh sách là `/recipes/index`, nhưng đường dẫn đúng khi chạy là `/recipes`. Đường dẫn đúng được khai báo một lần trong `src/features/recipes/routes.ts` (tương tự `/discover` trong `src/features/discover/routes.ts`). Khi mở một công thức từ tab khác thì dùng `router.push(..., { withAnchor: true })`, để nút quay lại về danh sách công thức.
+
+## Gợi ý món trên mạng
+
+- **TheMealDB** (`themealdb.com`): miễn phí, không cần tài khoản hay API key, nội dung bằng tiếng Anh. API chỉ tìm được theo **một** nguyên liệu mỗi lần, nên app cho chọn nguyên liệu trong tủ (món sắp hết hạn xếp trước, có dấu ⏳).
+- **Từ điển Việt ↔ Anh** (`src/features/discover/ingredient-dictionary.ts`): khoảng 40 nguyên liệu phổ biến. Nguyên liệu trong tủ chỉ hiện làm gợi ý khi có trong từ điển. Khi lưu món, tên nguyên liệu được đổi sang tiếng Việt (nếu biết) để khớp với tủ lạnh. Thêm cặp mới vào từ điển nếu thiếu.
+- **Nhập từ link**: đọc dữ liệu công thức schema.org (JSON-LD) mà hầu hết trang ẩm thực nhúng sẵn. **Chỉ chạy được trên app điện thoại**: trên bản web, trình duyệt chặn việc tải trang khác (CORS) và app báo lỗi rõ ràng.
+- Món đã lưu từ TheMealDB được nhận ra qua `external_id`, nên không bị lưu hai lần.
 
 ## Kiểm tra
 

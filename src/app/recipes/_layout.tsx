@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
 
+/** Opening a recipe from another tab (e.g. Discover) still leaves the list under it. */
+export const unstable_settings = { initialRouteName: 'index' };
+
 /** List → detail → editor, inside the Recipes tab. Screens draw their own top bars. */
 export default function RecipesLayout() {
   const theme = useTheme();

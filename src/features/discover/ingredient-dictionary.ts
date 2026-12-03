@@ -1,0 +1,68 @@
+import { foldText } from '@/lib/text';
+
+/**
+ * Common ingredients in Vietnamese and as TheMealDB names them.
+ * Used both ways: to search TheMealDB with what is in the fridge, and to store
+ * recipes saved from TheMealDB under the Vietnamese name, so they match the fridge.
+ * The first Vietnamese name of a row is the one saved; the others are accepted when searching.
+ */
+const PAIRS: { vi: string[]; en: string[] }[] = [
+  { vi: ['trứng gà', 'trứng'], en: ['Egg', 'Eggs'] },
+  { vi: ['thịt gà', 'gà', 'ức gà'], en: ['Chicken', 'Chicken Breast', 'Chicken Breasts', 'Chicken Thighs'] },
+  { vi: ['thịt bò', 'bò'], en: ['Beef', 'Minced Beef', 'Beef Brisket'] },
+  { vi: ['thịt heo', 'thịt lợn', 'heo', 'lợn'], en: ['Pork', 'Pork Chops', 'Minced Pork'] },
+  { vi: ['ba chỉ', 'thịt ba chỉ'], en: ['Bacon', 'Pork Belly'] },
+  { vi: ['tôm'], en: ['Prawns', 'King Prawns', 'Raw King Prawns'] },
+  { vi: ['cá hồi'], en: ['Salmon'] },
+  { vi: ['cá ngừ'], en: ['Tuna'] },
+  { vi: ['mực'], en: ['Squid'] },
+  { vi: ['đậu phụ', 'đậu hũ'], en: ['Tofu'] },
+  { vi: ['hành tây'], en: ['Onion', 'Onions', 'Red Onions'] },
+  { vi: ['hành lá'], en: ['Spring Onions', 'Scallions'] },
+  { vi: ['tỏi'], en: ['Garlic', 'Garlic Clove'] },
+  { vi: ['gừng'], en: ['Ginger'] },
+  { vi: ['ớt'], en: ['Chilli', 'Red Chilli', 'Green Chilli'] },
+  { vi: ['cà chua'], en: ['Tomatoes', 'Tomato', 'Cherry Tomatoes'] },
+  { vi: ['khoai tây'], en: ['Potatoes', 'Potato'] },
+  { vi: ['cà rốt'], en: ['Carrots', 'Carrot'] },
+  { vi: ['bắp cải'], en: ['Cabbage'] },
+  { vi: ['nấm'], en: ['Mushrooms'] },
+  { vi: ['dưa chuột', 'dưa leo'], en: ['Cucumber'] },
+  { vi: ['ớt chuông'], en: ['Red Pepper', 'Green Pepper', 'Yellow Pepper'] },
+  { vi: ['rau chân vịt', 'cải bó xôi'], en: ['Spinach'] },
+  { vi: ['bông cải xanh', 'súp lơ xanh'], en: ['Broccoli'] },
+  { vi: ['chanh'], en: ['Lime', 'Lemon'] },
+  { vi: ['gạo', 'cơm'], en: ['Rice', 'Jasmine Rice'] },
+  { vi: ['mì', 'mì ý'], en: ['Spaghetti', 'Pasta', 'Noodles'] },
+  { vi: ['bột mì'], en: ['Flour', 'Plain Flour'] },
+  { vi: ['sữa'], en: ['Milk'] },
+  { vi: ['bơ'], en: ['Butter'] },
+  { vi: ['phô mai'], en: ['Cheese', 'Cheddar Cheese', 'Parmesan'] },
+  { vi: ['đường'], en: ['Sugar', 'Brown Sugar'] },
+  { vi: ['muối'], en: ['Salt'] },
+  { vi: ['tiêu'], en: ['Black Pepper', 'Pepper'] },
+  { vi: ['nước mắm'], en: ['Fish Sauce'] },
+  { vi: ['nước tương', 'xì dầu'], en: ['Soy Sauce'] },
+  { vi: ['dầu hào'], en: ['Oyster Sauce'] },
+  { vi: ['dầu ăn'], en: ['Vegetable Oil', 'Sunflower Oil'] },
+  { vi: ['dầu ô liu'], en: ['Olive Oil'] },
+  { vi: ['nước cốt dừa'], en: ['Coconut Milk'] },
+  { vi: ['rau mùi', 'ngò'], en: ['Coriander', 'Cilantro'] },
+];
+
+const byVi = new Map<string, (typeof PAIRS)[number]>();
+const byEn = new Map<string, (typeof PAIRS)[number]>();
+for (const pair of PAIRS) {
+  pair.vi.forEach((v) => byVi.set(foldText(v), pair));
+  pair.en.forEach((e) => byEn.set(e.toLowerCase(), pair));
+}
+
+/** "Trứng gà" → "Egg" (TheMealDB's name), or null when unknown. */
+export function toMealDbIngredient(vietnameseName: string): string | null {
+  return byVi.get(foldText(vietnameseName))?.en[0] ?? null;
+}
+
+/** "Chicken Breast" → "thịt gà"; unknown names come back unchanged. */
+export function toVietnameseIngredient(englishName: string): string {
+  return byEn.get(englishName.trim().toLowerCase())?.vi[0] ?? englishName.trim();
+}

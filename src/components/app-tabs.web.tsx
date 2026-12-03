@@ -9,6 +9,7 @@ import {
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { DISCOVER_HOME } from '@/features/discover/routes';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 
 import { ThemedText } from './themed-text';
@@ -29,7 +30,7 @@ export default function AppTabs() {
           <TabTrigger name="recipes" href={RECIPES_HOME} asChild>
             <TabButton>Công thức</TabButton>
           </TabTrigger>
-          <TabTrigger name="discover" href="/discover" asChild>
+          <TabTrigger name="discover" href={DISCOVER_HOME} asChild>
             <TabButton>Khám phá</TabButton>
           </TabTrigger>
         </CustomTabList>

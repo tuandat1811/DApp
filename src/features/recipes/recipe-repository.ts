@@ -1,7 +1,7 @@
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
-import { ingredients, recipeIngredients, recipes, recipeSteps } from '@/db/schema';
+import { ingredients, recipeIngredients, recipes, recipeSteps, type RecipeSource } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { findOrCreateIngredient } from '@/features/ingredients/ingredient-repository';
 
@@ -114,7 +114,24 @@ export type RecipeInput = {
     optional: boolean;
   }[];
   steps: string[];
+  /** Where an imported recipe came from. Only stored when the recipe is created. */
+  origin?: {
+    source: RecipeSource;
+    externalId: string | null;
+    sourceUrl: string | null;
+    imageUri: string | null;
+  };
 };
+
+/** Id of a recipe already saved from an external source, e.g. a TheMealDB meal, or null. */
+export async function findSavedRecipe(source: RecipeSource, externalId: string): Promise<number | null> {
+  const [row] = await getDb()
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(and(eq(recipes.source, source), eq(recipes.externalId, externalId)))
+    .limit(1);
+  return row?.id ?? null;
+}
 
 const trimOrNull = (s: string | null) => s?.trim() || null;
 
@@ -139,7 +156,10 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
 
   let recipeId: number;
   if (id == null) {
-    const [created] = await db.insert(recipes).values(values).returning({ id: recipes.id });
+    const [created] = await db
+      .insert(recipes)
+      .values({ ...values, ...input.origin })
+      .returning({ id: recipes.id });
     recipeId = created.id;
   } else {
     recipeId = id;
