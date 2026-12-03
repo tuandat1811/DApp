@@ -81,6 +81,7 @@ export const en: Messages = {
     filterExpiring: (n) => `Expiring ${n}`,
     empty: 'The fridge is empty. Tap "+ Add" to note what you have.',
     emptyFilter: 'Nothing here.',
+    viewExpiring: 'View',
     locations: {
       fridge: 'Fridge',
       freezer: 'Freezer',

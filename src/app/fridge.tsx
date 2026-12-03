@@ -74,7 +74,7 @@ export default function FridgeScreen() {
               {warning}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Xem
+              {t.fridge.viewExpiring}
             </ThemedText>
           </Pressable>
         )}

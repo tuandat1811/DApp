@@ -12,13 +12,15 @@ import { useLocales } from 'expo-localization';
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, Spacing } from '@/constants/theme';
 import { openDb, type Database } from '@/db/client';
+// The app's hook, not React Native's: on web it waits for hydration like every screen does.
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import migrations from '@/db/migrations/migrations';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 

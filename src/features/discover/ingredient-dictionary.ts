@@ -59,6 +59,8 @@ const byEn = new Map<string, (typeof PAIRS)[number]>();
 for (const pair of PAIRS) {
   pair.vi.forEach((v) => byVi.set(foldText(v), pair));
   pair.en.forEach((e) => byEn.set(e.toLowerCase(), pair));
+  // The display name is shown in English mode, so it has to map back when a form is saved.
+  if (pair.display) byEn.set(pair.display.toLowerCase(), pair);
 }
 
 /** "Trứng gà" → "Egg" (TheMealDB's name), or null when unknown. */

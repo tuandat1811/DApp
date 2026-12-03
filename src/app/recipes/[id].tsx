@@ -47,6 +47,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   const theme = useTheme();
   const t = useT();
   const [addedToShopping, setAddedToShopping] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [cookedOpen, setCookedOpen] = useState(false);
   /** Shown after "Đã nấu": how many fridge items changed. */
   const [cookedNotice, setCookedNotice] = useState<number | null>(null);
@@ -61,10 +62,17 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   const missing = required.filter((i) => !i.inPantry);
 
   const addMissingToShopping = async () => {
-    for (const i of missing) {
-      await addShoppingItem({ name: i.name, quantity: i.quantity, unit: i.unit, recipeId: recipe.id });
+    // A second tap while saving would add every amount again (the list tops up same items).
+    if (adding) return;
+    setAdding(true);
+    try {
+      for (const i of missing) {
+        await addShoppingItem({ name: i.name, quantity: i.quantity, unit: i.unit, recipeId: recipe.id });
+      }
+      setAddedToShopping(true);
+    } finally {
+      setAdding(false);
     }
-    setAddedToShopping(true);
   };
 
   return (
@@ -192,6 +200,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
       {missing.length > 0 && (
         <Pressable
           onPress={addedToShopping ? () => router.navigate('/shopping') : addMissingToShopping}
+          disabled={adding}
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.button,

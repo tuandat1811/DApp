@@ -84,6 +84,7 @@ export const vi = {
     filterExpiring: (n: number) => `Sắp hết hạn ${n}`,
     empty: 'Tủ đang trống. Bấm "+ Thêm" để ghi lại những gì bạn có.',
     emptyFilter: 'Không có món nào ở đây.',
+    viewExpiring: 'Xem',
     locations: {
       fridge: 'Ngăn mát',
       freezer: 'Ngăn đá',

@@ -36,22 +36,36 @@ export default function ShoppingScreen() {
   const { data: items } = useShoppingList();
   const [draft, setDraft] = useState('');
   const [putAway, setPutAway] = useState<number | null>(null);
+  // Guards against a double tap / double Enter: the list tops up the same item, so a
+  // repeated submit would double the amount, and a repeated "put away" would store items twice.
+  const [busy, setBusy] = useState(false);
 
   const toBuy = items.filter((i) => !i.checked);
   const inBasket = items.filter((i) => i.checked);
 
   const submit = async () => {
     const line = draft.trim();
-    if (!line) return;
-    // "500 g thịt bò", "thịt bò 500g" and "hành lá" all work.
-    const parsed = parseIngredientLine(line);
-    await addShoppingItem({ name: parsed.name, quantity: parsed.quantity, unit: parsed.unit });
-    setDraft('');
-    setPutAway(null);
+    if (!line || busy) return;
+    setBusy(true);
+    try {
+      // "500 g thịt bò", "thịt bò 500g" and "hành lá" all work.
+      const parsed = parseIngredientLine(line);
+      await addShoppingItem({ name: parsed.name, quantity: parsed.quantity, unit: parsed.unit });
+      setDraft('');
+      setPutAway(null);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const putAwayAll = async () => {
-    setPutAway(await putCheckedAway());
+    if (busy) return;
+    setBusy(true);
+    try {
+      setPutAway(await putCheckedAway());
+    } finally {
+      setBusy(false);
+    }
   };
 
   const subtitle =

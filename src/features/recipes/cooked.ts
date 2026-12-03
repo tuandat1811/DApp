@@ -61,13 +61,34 @@ async function storedByIngredient(ids: number[]) {
   return map;
 }
 
+type RecipeLine = RecipeDetail['ingredients'][number];
+
+/**
+ * One line per ingredient. A recipe can list the same ingredient twice ("butter" for the sauce
+ * and for the pan); planning them separately would subtract from the same stored items twice
+ * from one stale snapshot. Amounts are added when the units allow it, otherwise left unknown.
+ */
+function mergeByIngredient(lines: RecipeLine[]): RecipeLine[] {
+  const merged = new Map<number, RecipeLine>();
+  for (const line of lines) {
+    const prev = merged.get(line.ingredientId);
+    if (!prev) {
+      merged.set(line.ingredientId, { ...line });
+      continue;
+    }
+    const extra = line.quantity == null ? null : convert(line.quantity, line.unit, prev.unit);
+    prev.quantity = prev.quantity == null || extra == null ? null : tidy(prev.quantity + extra);
+  }
+  return [...merged.values()];
+}
+
 /**
  * For each ingredient of the recipe that is in storage, a suggested change after cooking:
  * subtract the recipe's amount when the units allow it (all of it if that empties storage),
  * otherwise leave it alone and let the person choose.
  */
 export async function planDeductions(recipe: RecipeDetail): Promise<DeductionPlan[]> {
-  const used = recipe.ingredients.filter((i) => i.inPantry);
+  const used = mergeByIngredient(recipe.ingredients.filter((i) => i.inPantry));
   if (used.length === 0) return [];
   const stored = await storedByIngredient(used.map((i) => i.ingredientId));
 
