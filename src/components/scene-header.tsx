@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { TimerStrip } from '@/features/timers/timer-strip';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -75,6 +76,7 @@ export function SceneHeader({ title, subtitle, actions, corner, children }: Prop
           </View>
           {actions ? <View style={styles.actions}>{actions}</View> : null}
         </View>
+        <TimerStrip />
         {children}
       </View>
       <View style={[styles.tape, { backgroundColor: theme.tape }]} pointerEvents="none" />

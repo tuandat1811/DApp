@@ -270,6 +270,19 @@ export const vi = {
       mealDb: (status: number) => `TheMealDB trả về lỗi ${status}`,
     },
   },
+  timers: {
+    seconds: (n: number) => `${n} giây`,
+    start: (duration: string) => `Hẹn giờ ${duration}`,
+    cancel: (label: string) => `Huỷ hẹn giờ: ${label}`,
+    stepLabel: (title: string, step: number) => `${title} · Bước ${step}`,
+    notificationTitle: 'Hết giờ!',
+    notificationBody: (label: string, duration: string) => `${label} (${duration})`,
+    ringingTitle: 'Hết giờ!',
+    dismiss: 'Tắt báo thức',
+    noPermission:
+      'Chưa được phép gửi thông báo, nên hẹn giờ chỉ báo khi app đang mở. Bật thông báo cho app trong Cài đặt của máy.',
+    webNote: 'Bản web chỉ báo khi trang đang mở.',
+  },
 };
 
 function pad(n: number) {

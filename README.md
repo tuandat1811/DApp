@@ -11,7 +11,7 @@ Xây bằng **Expo SDK 58** + **Expo Router**, dữ liệu lưu trên máy bằn
 | Việc cần làm | ✅ Thêm, tick xong, xoá, xem theo ngày. Chạm vào một việc để mở chi tiết: sửa tên, chuyển sang ngày khác (Hôm nay, Ngày mai, Cuối tuần, Tuần sau hoặc chọn ngày) hoặc xoá. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
 | Tủ lạnh | ✅ Thêm, sửa, xoá đồ trong ngăn mát, ngăn đá và tủ bếp, kèm số lượng, đơn vị và hạn sử dụng. Gợi ý tên từ nguyên liệu đã có. Cảnh báo món sắp hết hạn (≤ 3 ngày) và đã hết hạn, kèm bộ lọc theo vị trí. |
 | Đi chợ | ✅ Danh sách đi chợ: gõ tự nhiên ("500 g thịt bò"), cùng nguyên liệu thì tự cộng dồn (kể cả g ↔ kg, ml ↔ l). Tick món đã mua, rồi bấm "Cất vào tủ lạnh" để chuyển cả loạt vào tủ. |
-| Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Nút đưa nguyên liệu còn thiếu vào Đi chợ. **Chế độ nấu**: từng bước một, chữ to, màn hình không tắt. **Đã nấu**: trừ nguyên liệu đã dùng khỏi tủ (đồ sắp hết hạn bị trừ trước), có thể chỉnh từng món trước khi lưu. |
+| Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Nút đưa nguyên liệu còn thiếu vào Đi chợ. **Chế độ nấu**: từng bước một, chữ to, màn hình không tắt. **Hẹn giờ**: bước nào có ghi thời gian ("Nấu trong 15 phút") thì có nút ⏱ ngay dưới bước đó, bấm là đếm ngược và báo chuông khi hết giờ. **Đã nấu**: trừ nguyên liệu đã dùng khỏi tủ (đồ sắp hết hạn bị trừ trước), có thể chỉnh từng món trước khi lưu. |
 | Khám phá | ✅ Xếp các món trong sổ theo số nguyên liệu còn thiếu so với tủ, ưu tiên món dùng đồ sắp hết hạn. Gợi ý món trên mạng (TheMealDB) theo từng nguyên liệu trong tủ hoặc theo tên món, xem trước rồi lưu vào sổ. Nhập công thức từ link trang web. |
 
 ## Chạy app
@@ -38,6 +38,7 @@ src/
   app/recipes/          # tab Công thức có stack riêng: danh sách → chi tiết [id] → editor
   app/discover/         # tab Khám phá: gợi ý → xem trước món trên mạng (meal/[id])
   features/discover/    # TheMealDB, nhập từ link (JSON-LD), tách dòng nguyên liệu, từ điển Việt ↔ Anh, xếp hạng gợi ý
+  features/timers/      # hẹn giờ nấu: tìm thời gian trong bước, đếm ngược, báo chuông (expo-notifications)
   features/settings/    # chọn ngôn ngữ
   i18n/                 # chữ trong app: vi.ts (gốc), en.ts, đơn vị hiển thị, lưu lựa chọn ngôn ngữ
   db/
@@ -79,6 +80,17 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 - **Tên nguyên liệu** luôn lưu bằng tiếng Việt để tủ lạnh, công thức và đi chợ khớp nhau. Ở chế độ tiếng Anh, tên được hiển thị bằng tiếng Anh nếu từ điển biết (`ingredientLabel`). Gõ tên tiếng Anh ("6 eggs") thì được đổi về tên tiếng Việt khi lưu (`findOrCreateIngredient`).
 - **Đơn vị** cũng lưu nguyên như khi nhập, chỉ đổi lúc hiển thị (`src/i18n/units.ts`): "quả" → "pcs", "tbsp" → "muỗng canh"…
 - **Nội dung** do bạn viết hoặc tải về (tên món, các bước, công thức từ TheMealDB) giữ nguyên ngôn ngữ gốc, không dịch.
+
+## Hẹn giờ nấu
+
+- **Nút ⏱** hiện dưới mỗi bước có ghi thời gian, ở trang công thức và ở chế độ nấu. App đọc được "15 phút", "1 giờ 30 phút", "nửa tiếng", "30 giây", "10-12 minutes" (lấy số nhỏ), "1 hour"… (`src/features/timers/durations.ts`). Một bước ghi hai thời gian thì có hai nút.
+- Bấm nút để bắt đầu; bấm lại để huỷ. Giờ đang chạy hiện ngay trong khung đầu trang của mọi tab, kèm nút ✕ để huỷ.
+- **Khi hết giờ**: lúc app đang mở thì hiện màn hình "Hết giờ!" và rung liên tục tới khi bấm **Tắt báo thức**. Lúc app ở nền hoặc đã tắt thì điện thoại hiện thông báo có chuông (kênh Android riêng "Hẹn giờ nấu ăn", mức ưu tiên cao nhất).
+- Lần đầu bấm, app xin quyền gửi thông báo. Nếu bạn từ chối, giờ vẫn đếm trong app nhưng sẽ không kêu khi app ở nền; bật lại trong Cài đặt của máy.
+- Giờ đang chạy được lưu (`expo-sqlite/kv-store`), nên tắt app rồi mở lại vẫn còn.
+- Trên Android, thông báo có thể đến trễ vài giây vì hệ thống gom việc để tiết kiệm pin.
+- **Bản web** chỉ đếm và hiện "Hết giờ!" khi trang đang mở, không có chuông thông báo.
+- Thông báo dùng được trong Expo Go (chỉ thông báo cục bộ, không cần server).
 
 ## Gợi ý món trên mạng
 

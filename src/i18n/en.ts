@@ -267,4 +267,17 @@ export const en: Messages = {
       mealDb: (status) => `TheMealDB returned error ${status}`,
     },
   },
+  timers: {
+    seconds: (n) => `${n} sec`,
+    start: (duration) => `Set a ${duration} timer`,
+    cancel: (label) => `Cancel timer: ${label}`,
+    stepLabel: (title, step) => `${title} · Step ${step}`,
+    notificationTitle: 'Time’s up!',
+    notificationBody: (label, duration) => `${label} (${duration})`,
+    ringingTitle: 'Time’s up!',
+    dismiss: 'Stop alarm',
+    noPermission:
+      'Notifications are not allowed, so timers only ring while the app is open. Turn on notifications for the app in your phone’s Settings.',
+    webNote: 'The web version only rings while the page is open.',
+  },
 };

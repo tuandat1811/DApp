@@ -15,6 +15,7 @@ import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/re
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { addShoppingItem } from '@/features/shopping/shopping-repository';
+import { StepTimers } from '@/features/timers/timer-chip';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { unitLabel } from '@/i18n/units';
@@ -231,7 +232,14 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
                 <ThemedText type="display" style={[styles.stepNumber, { color: theme.tape }]}>
                   {index + 1}
                 </ThemedText>
-                <ThemedText style={styles.flex}>{step.text}</ThemedText>
+                <View style={[styles.flex, styles.stepBody]}>
+                  <ThemedText>{step.text}</ThemedText>
+                  <StepTimers
+                    stepKey={`recipe-${recipe.id}-step-${index + 1}`}
+                    label={t.timers.stepLabel(recipe.title, index + 1)}
+                    text={step.text}
+                  />
+                </View>
               </View>
             </View>
           ))
@@ -348,6 +356,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.three,
     paddingVertical: Spacing.three,
+  },
+  stepBody: {
+    gap: Spacing.two,
   },
   stepNumber: {
     fontSize: 32,

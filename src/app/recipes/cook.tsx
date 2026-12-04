@@ -13,6 +13,7 @@ import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
+import { StepTimers } from '@/features/timers/timer-chip';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { unitLabel } from '@/i18n/units';
@@ -39,7 +40,8 @@ export default function CookScreen() {
 
 function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: () => void }) {
   const theme = useTheme();
-  const c = useT().recipes.cookMode;
+  const t = useT();
+  const c = t.recipes.cookMode;
   // Page 0 is "get everything ready"; pages 1…n are the steps.
   const [page, setPage] = useState(0);
   const [cooked, setCooked] = useState(false);
@@ -90,6 +92,12 @@ function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: ()
               {c.step(page, last)}
             </ThemedText>
             <ThemedText style={styles.stepText}>{step.text}</ThemedText>
+            <StepTimers
+              large
+              stepKey={`recipe-${recipe.id}-step-${page}`}
+              label={t.timers.stepLabel(recipe.title, page)}
+              text={step.text}
+            />
           </>
         )}
       </ScrollView>

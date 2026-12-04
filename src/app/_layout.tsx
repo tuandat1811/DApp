@@ -22,6 +22,9 @@ import { openDb, type Database } from '@/db/client';
 // The app's hook, not React Native's: on web it waits for hydration like every screen does.
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import migrations from '@/db/migrations/migrations';
+import { setUpAlarms } from '@/features/timers/alarm';
+import { TimerAlarm } from '@/features/timers/timer-alarm';
+import { loadTimers } from '@/features/timers/timer-store';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
@@ -60,6 +63,8 @@ export default function RootLayout() {
   useEffect(() => {
     openDb().then(setDb, setOpenError);
     loadLanguagePreference().finally(() => setLanguageLoaded(true));
+    setUpAlarms();
+    loadTimers();
   }, []);
 
   if (openError) return <StartupError error={openError} />;
@@ -95,6 +100,7 @@ function MigratedApp({ db }: { db: Database }) {
           and the React Compiler would otherwise keep values it already computed.
         */}
         <AppTabs key={locale} />
+        <TimerAlarm />
       </ThemeProvider>
     </QueryClientProvider>
   );
