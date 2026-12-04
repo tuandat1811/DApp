@@ -23,6 +23,7 @@ import { useSuggestions, type CookableRecipe } from '@/features/discover/suggest
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { findImportedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
 
 /** How many of your own recipes to suggest, and how many more online results each "show more" shows. */
@@ -30,7 +31,8 @@ const OWN_LIMIT = 5;
 const ONLINE_PAGE = 12;
 
 export default function DiscoverScreen() {
-  const { data } = useSuggestions();
+  const today = useToday();
+  const { data } = useSuggestions(today);
   const t = useT();
 
   return (

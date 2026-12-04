@@ -15,7 +15,7 @@ import { SceneHeader } from '@/components/scene-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { parseIngredientLine } from '@/features/discover/ingredient-line';
+import { parseAmount, parseIngredientLine } from '@/features/discover/ingredient-line';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import {
   addShoppingItem,
@@ -39,6 +39,8 @@ export default function ShoppingScreen() {
   // Guards against a double tap / double Enter: the list tops up the same item, so a
   // repeated submit would double the amount, and a repeated "put away" would store items twice.
   const [busy, setBusy] = useState(false);
+  // "500g" alone: an amount but nothing to buy.
+  const [needsName, setNeedsName] = useState(false);
 
   const toBuy = items.filter((i) => !i.checked);
   const inBasket = items.filter((i) => i.checked);
@@ -46,6 +48,11 @@ export default function ShoppingScreen() {
   const submit = async () => {
     const line = draft.trim();
     if (!line || busy) return;
+    const amount = parseAmount(line);
+    if (amount.quantity != null && !amount.rest) {
+      setNeedsName(true);
+      return;
+    }
     setBusy(true);
     try {
       // "500 g thịt bò", "thịt bò 500g" and "hành lá" all work.
@@ -141,10 +148,18 @@ export default function ShoppingScreen() {
             )}
           </ScrollView>
 
+          {needsName && (
+            <ThemedText type="small" style={[styles.hint, { color: theme.danger }]}>
+              {t.shopping.needsName}
+            </ThemedText>
+          )}
           <View style={styles.composer}>
             <TextInput
               value={draft}
-              onChangeText={setDraft}
+              onChangeText={(text) => {
+                setDraft(text);
+                setNeedsName(false);
+              }}
               onSubmitEditing={submit}
               submitBehavior="submit"
               placeholder={t.shopping.placeholder}
@@ -235,6 +250,10 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
 }
 
 const styles = StyleSheet.create({
+  hint: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
+  },
   container: {
     flex: 1,
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
 import { ingredients, pantryItems, recipes, shoppingItems, type StorageLocation } from '@/db/schema';
@@ -121,17 +121,26 @@ export async function deleteShoppingItem(id: number) {
 export async function putCheckedAway(location: StorageLocation = 'fridge'): Promise<number> {
   const db = getDb();
   const bought = await db.select().from(shoppingItems).where(eq(shoppingItems.checked, true));
+  if (bought.length === 0) return 0;
+  const ingredientIds: number[] = [];
   for (const item of bought) {
-    const ingredientId = item.ingredientId ?? (await findOrCreateIngredient(item.name, item.unit));
-    await db.insert(pantryItems).values({
-      ingredientId,
-      quantity: item.quantity,
-      unit: item.unit,
-      location,
-    });
+    ingredientIds.push(item.ingredientId ?? (await findOrCreateIngredient(item.name, item.unit)));
   }
-  if (bought.length > 0) {
-    await db.delete(shoppingItems).where(eq(shoppingItems.checked, true));
-  }
+  // All or nothing: an item never ends up both in the fridge and still on the list.
+  db.transaction((tx) => {
+    tx.insert(pantryItems)
+      .values(
+        bought.map((item, i) => ({
+          ingredientId: ingredientIds[i],
+          quantity: item.quantity,
+          unit: item.unit,
+          location,
+        })),
+      )
+      .run();
+    tx.delete(shoppingItems)
+      .where(inArray(shoppingItems.id, bought.map((item) => item.id)))
+      .run();
+  });
   return bought.length;
 }

@@ -113,18 +113,24 @@ export async function planDeductions(recipe: RecipeDetail): Promise<DeductionPla
   });
 }
 
-/** Applies the chosen actions to storage. Returns how many ingredients changed. */
+/** Applies the chosen actions to storage, all or nothing. Returns how many ingredients changed. */
 export async function applyDeductions(plans: DeductionPlan[]): Promise<number> {
-  const db = getDb();
   const active = plans.filter((p) => p.action !== 'keep');
   if (active.length === 0) return 0;
   const stored = await storedByIngredient(active.map((p) => p.ingredientId));
+  // Synchronous driver: the transaction body uses .run().
+  getDb().transaction((db) => applyAll(db, active, stored));
+  return active.length;
+}
 
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
+
+function applyAll(db: Tx, active: DeductionPlan[], stored: Map<number, StoredItem[]>) {
   for (const plan of active) {
     const items = stored.get(plan.ingredientId) ?? [];
     if (plan.action === 'all' || plan.quantity == null) {
       if (items.length > 0) {
-        await db.delete(pantryItems).where(inArray(pantryItems.id, items.map((i) => i.id)));
+        db.delete(pantryItems).where(inArray(pantryItems.id, items.map((i) => i.id))).run();
       }
       continue;
     }
@@ -140,11 +146,10 @@ export async function applyDeductions(plans: DeductionPlan[]): Promise<number> {
       need = tidy(need - take);
       const left = tidy(item.quantity - (convert(take, plan.unit, item.unit) ?? 0));
       if (left <= 0) {
-        await db.delete(pantryItems).where(eq(pantryItems.id, item.id));
+        db.delete(pantryItems).where(eq(pantryItems.id, item.id)).run();
       } else {
-        await db.update(pantryItems).set({ quantity: left }).where(eq(pantryItems.id, item.id));
+        db.update(pantryItems).set({ quantity: left }).where(eq(pantryItems.id, item.id)).run();
       }
     }
   }
-  return active.length;
 }

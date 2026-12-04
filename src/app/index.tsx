@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -20,26 +19,25 @@ import { TodoItem } from '@/features/todos/todo-item';
 import { addTodo, useTodosForDay } from '@/features/todos/todo-repository';
 import { LanguageSheet } from '@/features/settings/language-sheet';
 import { useTheme } from '@/hooks/use-theme';
+import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
-import { addDays, longDate, relativeDayName, todayKey } from '@/lib/date';
+import { addDays, longDate, relativeDayName } from '@/lib/date';
 
 export default function TodosScreen() {
   const theme = useTheme();
   const t = useT();
-  const [today, setToday] = useState(todayKey);
+  // Stays current past midnight and when the app is reopened the next day.
+  const today = useToday();
   const [languageOpen, setLanguageOpen] = useState(false);
   const [day, setDay] = useState(today);
   const [draft, setDraft] = useState('');
 
-  // The app can stay open past midnight; refresh "today" whenever the tab is shown.
-  useFocusEffect(
-    useCallback(() => {
-      const now = todayKey();
-      if (now === today) return;
-      if (day === today) setDay(now);
-      setToday(now);
-    }, [today, day]),
-  );
+  // When the date changes while looking at "today", follow it to the new today.
+  const [shownToday, setShownToday] = useState(today);
+  if (shownToday !== today) {
+    setShownToday(today);
+    if (day === shownToday) setDay(today);
+  }
 
   const { data: items } = useTodosForDay(day, today);
   const doneCount = items.filter((t) => t.done).length;

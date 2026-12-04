@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,20 +14,18 @@ import { PantryItemForm } from '@/features/pantry/pantry-item-form';
 import { PantryItemRow } from '@/features/pantry/pantry-item-row';
 import { usePantryItems, type PantryRow } from '@/features/pantry/pantry-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
-import { todayKey } from '@/lib/date';
 
 type Filter = StorageLocation | 'all' | 'expiring';
 
 export default function FridgeScreen() {
   const theme = useTheme();
   const t = useT();
-  const [today, setToday] = useState(todayKey);
+  // Expiry labels depend on the date.
+  const today = useToday();
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<PantryRow | 'new' | null>(null);
-
-  // Expiry labels depend on the date; refresh it whenever the tab is shown.
-  useFocusEffect(useCallback(() => setToday(todayKey()), []));
 
   const { data: items } = usePantryItems();
 

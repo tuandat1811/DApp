@@ -129,6 +129,7 @@ export const en: Messages = {
     emptySubtitle: 'The list is empty',
     allBought: 'Everything bought',
     toBuy: (n) => `${plural(n, 'item', 'items')} to buy`,
+    needsName: 'Add what to buy after the amount, e.g. "500 g beef".',
     putAwayNotice: (n) =>
       `Put ${plural(n, 'item', 'items')} in the fridge. Add expiry dates in the Fridge tab.`,
     empty:

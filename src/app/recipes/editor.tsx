@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Chip } from '@/components/chip';
 import { Field, TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -15,11 +16,26 @@ import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { formatDecimal, parseDecimal } from '@/lib/number';
 
-type IngredientDraft = { key: number; name: string; quantity: string; unit: string; note: string };
+type IngredientDraft = {
+  key: number;
+  name: string;
+  quantity: string;
+  unit: string;
+  note: string;
+  /** Not counted as missing when it is not in the fridge. */
+  optional: boolean;
+};
 type StepDraft = { key: number; text: string };
 
 let nextKey = 1;
-const newIngredient = (): IngredientDraft => ({ key: nextKey++, name: '', quantity: '', unit: '', note: '' });
+const newIngredient = (): IngredientDraft => ({
+  key: nextKey++,
+  name: '',
+  quantity: '',
+  unit: '',
+  note: '',
+  optional: false,
+});
 const newStep = (): StepDraft => ({ key: nextKey++, text: '' });
 
 /** Whole minutes / people: digits only. */
@@ -50,7 +66,12 @@ export default function RecipeEditorScreen() {
   useEffect(() => {
     if (recipeId == null) return;
     loadRecipe(recipeId).then((r) => {
-      if (!r) return;
+      // Deleted meanwhile: nothing to edit.
+      if (!r) {
+        if (router.canGoBack()) router.back();
+        else router.replace(RECIPES_HOME);
+        return;
+      }
       setTitle(r.title);
       setDescription(r.description ?? '');
       setServings(r.servings != null ? String(r.servings) : '');
@@ -64,6 +85,7 @@ export default function RecipeEditorScreen() {
               quantity: i.quantity != null ? formatDecimal(i.quantity) : '',
               unit: i.unit ?? '',
               note: i.note ?? '',
+              optional: i.optional,
             }))
           : [newIngredient()],
       );
@@ -104,7 +126,7 @@ export default function RecipeEditorScreen() {
           quantity: parseDecimal(i.quantity),
           unit: i.unit,
           note: i.note,
-          optional: false,
+          optional: i.optional,
         })),
         steps: steps.map((s) => s.text).filter((t) => t.trim()),
       });
@@ -224,6 +246,13 @@ export default function RecipeEditorScreen() {
                         onChangeText={(note) => updateItem(item.key, { note })}
                         placeholder={e.note}
                         style={styles.flex}
+                      />
+                    </View>
+                    <View style={styles.row}>
+                      <Chip
+                        label={t.common.optional}
+                        selected={item.optional}
+                        onPress={() => updateItem(item.key, { optional: !item.optional })}
                       />
                     </View>
                   </View>

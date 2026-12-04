@@ -132,6 +132,7 @@ export const vi = {
     emptySubtitle: 'Danh sách trống',
     allBought: 'Đã mua đủ',
     toBuy: (n: number) => `Còn ${n} món cần mua`,
+    needsName: 'Thêm tên món sau số lượng, ví dụ "500 g thịt bò".',
     putAwayNotice: (n: number) =>
       `Đã cất ${n} món vào tủ lạnh. Vào tab Tủ lạnh để thêm hạn sử dụng.`,
     empty:

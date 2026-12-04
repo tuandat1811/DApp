@@ -148,11 +148,14 @@ export async function findImportedRecipe(urls: string[]): Promise<number | null>
 
 const trimOrNull =(s: string | null) => s?.trim() || null;
 
-/** Creates the recipe when `id` is null, otherwise replaces it. Returns its id. */
+/**
+ * Creates the recipe when `id` is null, otherwise replaces it. Returns its id.
+ * All or nothing: if a write fails, the recipe stays as it was (never without its ingredients).
+ */
 export async function saveRecipe(id: number | null, input: RecipeInput): Promise<number> {
   const db = getDb();
 
-  // Resolve ingredient names first so the writes below run back to back.
+  // Resolve ingredient names first, so the writes below can run in one transaction.
   const ingredientIds: number[] = [];
   for (const item of input.ingredients) {
     ingredientIds.push(await findOrCreateIngredient(item.name, trimOrNull(item.unit)));
@@ -167,39 +170,44 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
     updatedAt: new Date(),
   };
 
-  let recipeId: number;
-  if (id == null) {
-    const [created] = await db
-      .insert(recipes)
-      .values({ ...values, ...input.origin })
-      .returning({ id: recipes.id });
-    recipeId = created.id;
-  } else {
-    recipeId = id;
-    await db.update(recipes).set(values).where(eq(recipes.id, id));
-    await db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id));
-    await db.delete(recipeSteps).where(eq(recipeSteps.recipeId, id));
-  }
+  // The database driver is synchronous, so the transaction body is too (.run() / .get()).
+  return db.transaction((tx) => {
+    let recipeId: number;
+    if (id == null) {
+      recipeId = tx
+        .insert(recipes)
+        .values({ ...values, ...input.origin })
+        .returning({ id: recipes.id })
+        .get().id;
+    } else {
+      recipeId = id;
+      tx.update(recipes).set(values).where(eq(recipes.id, id)).run();
+      tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).run();
+      tx.delete(recipeSteps).where(eq(recipeSteps.recipeId, id)).run();
+    }
 
-  if (input.ingredients.length > 0) {
-    await db.insert(recipeIngredients).values(
-      input.ingredients.map((item, i) => ({
-        recipeId,
-        ingredientId: ingredientIds[i],
-        quantity: item.quantity,
-        unit: trimOrNull(item.unit),
-        note: trimOrNull(item.note),
-        optional: item.optional,
-        sortOrder: i,
-      })),
-    );
-  }
-  if (input.steps.length > 0) {
-    await db
-      .insert(recipeSteps)
-      .values(input.steps.map((text, i) => ({ recipeId, sortOrder: i, text: text.trim() })));
-  }
-  return recipeId;
+    if (input.ingredients.length > 0) {
+      tx.insert(recipeIngredients)
+        .values(
+          input.ingredients.map((item, i) => ({
+            recipeId,
+            ingredientId: ingredientIds[i],
+            quantity: item.quantity,
+            unit: trimOrNull(item.unit),
+            note: trimOrNull(item.note),
+            optional: item.optional,
+            sortOrder: i,
+          })),
+        )
+        .run();
+    }
+    if (input.steps.length > 0) {
+      tx.insert(recipeSteps)
+        .values(input.steps.map((text, i) => ({ recipeId, sortOrder: i, text: text.trim() })))
+        .run();
+    }
+    return recipeId;
+  });
 }
 
 export async function setFavorite(id: number, favorite: boolean) {
