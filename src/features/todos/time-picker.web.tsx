@@ -13,7 +13,7 @@ type Props = {
 };
 
 /** The phone pickers are not on the web; the browser's own time field is opened from here. */
-export function askTime(_time: string, _onChange: (time: string) => void) {}
+export function askTime(_time: string, _onChange: (time: string) => void, _onDismiss?: () => void) {}
 
 /** The browser's time field (native picker on mobile browsers, typing on desktop). */
 export function TimePicker({ time, onChange }: Props) {

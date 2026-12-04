@@ -22,14 +22,18 @@ function asDate(time: string) {
   return new Date(2000, 0, 1, h, m);
 }
 
-/** Android's clock dialog; does nothing on iOS, where the wheel is always shown. */
-export function askTime(time: string, onChange: (time: string) => void) {
+/**
+ * Android's clock dialog; does nothing on iOS, where the wheel is always shown.
+ * `onDismiss` runs when it is closed without picking a time.
+ */
+export function askTime(time: string, onChange: (time: string) => void, onDismiss?: () => void) {
   if (Platform.OS !== 'android') return;
   DateTimePickerAndroid.open({
     value: asDate(time),
     mode: 'time',
     is24Hour: true,
     onValueChange: (_event, date) => onChange(toTime(date.getHours(), date.getMinutes())),
+    onDismiss,
   });
 }
 

@@ -1,9 +1,15 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import Storage from 'expo-sqlite/kv-store';
 
 import { getDb } from '@/db/client';
 import { todos, type Todo } from '@/db/schema';
-import { cancelAlarm, scheduleAlarm } from '@/features/timers/alarm';
+import {
+  alarmsSupported,
+  cancelAlarm,
+  clearAlarm,
+  scheduleAlarm,
+  scheduledAlarmIds,
+} from '@/features/timers/alarm';
 import { getT } from '@/i18n';
 import { fromDateKey, type DateKey } from '@/lib/date';
 
@@ -76,9 +82,9 @@ const pending = new Map<number, Promise<ReminderResult>>();
  * new one when the to-do is not done and its reminder is still ahead. Call after every change.
  * Returns 'notAllowed' when a reminder is due but notifications are off.
  */
-export function syncReminder(id: number): Promise<ReminderResult> {
+export function syncReminder(id: number, ask = true): Promise<ReminderResult> {
   const previous = pending.get(id) ?? Promise.resolve('none' as ReminderResult);
-  const next = previous.catch(() => 'none' as ReminderResult).then(() => sync(id));
+  const next = previous.catch(() => 'none' as ReminderResult).then(() => sync(id, ask));
   pending.set(id, next);
   next.finally(() => {
     if (pending.get(id) === next) pending.delete(id);
@@ -86,18 +92,20 @@ export function syncReminder(id: number): Promise<ReminderResult> {
   return next;
 }
 
-async function sync(id: number): Promise<ReminderResult> {
+async function sync(id: number, ask: boolean): Promise<ReminderResult> {
   const db = getDb();
   const [todo] = await db.select().from(todos).where(eq(todos.id, id)).limit(1);
   if (!todo) return 'none';
-  if (todo.alarmId) await cancelAlarm(todo.alarmId);
+  // The old alarm goes either way: not rung yet (cancel), or already showing (clear it, as the
+  // task is now done or set for another time).
+  if (todo.alarmId) await dropReminder(todo);
 
   const at = reminderAt(todo);
   const due = !todo.done && at != null && at > Date.now();
   let alarmId: string | null = null;
   if (due) {
     const t = getT().todos;
-    alarmId = await scheduleAlarm(at, t.reminderTitle, t.reminderBody(todo.title, todo.remindTime!));
+    alarmId = await scheduleAlarm(at, t.reminderTitle, t.reminderBody(todo.title, todo.remindTime!), ask);
   }
   if (alarmId !== todo.alarmId) {
     await db.update(todos).set({ alarmId }).where(eq(todos.id, id));
@@ -106,7 +114,45 @@ async function sync(id: number): Promise<ReminderResult> {
   return alarmId ? 'scheduled' : 'notAllowed';
 }
 
-/** Cancels the phone alarm of a to-do that is about to be deleted. */
+/** Cancels a to-do's phone alarm, or takes it off the notification list if it already rang. */
 export async function dropReminder(todo: Pick<Todo, 'alarmId'>) {
-  if (todo.alarmId) await cancelAlarm(todo.alarmId);
+  if (!todo.alarmId) return;
+  await cancelAlarm(todo.alarmId);
+  await clearAlarm(todo.alarmId);
+}
+
+/** The language the phone alarms' text was last written in. */
+const LANGUAGE_KEY = 'remindersLanguage';
+let resyncing: Promise<void> | null = null;
+
+/**
+ * Brings every upcoming reminder's phone alarm up to date, without asking for permission.
+ * Catches the ones that have none (saved while notifications were off, since turned on) or
+ * whose alarm the phone lost, and rewrites all of them when the app's language changed.
+ */
+export function resyncReminders(language: string): Promise<void> {
+  if (!alarmsSupported) return Promise.resolve();
+  resyncing ??= resync(language)
+    .catch(() => {})
+    .finally(() => {
+      resyncing = null;
+    });
+  return resyncing;
+}
+
+async function resync(language: string) {
+  const rows = await getDb()
+    .select()
+    .from(todos)
+    .where(and(eq(todos.done, false), isNotNull(todos.remindTime)));
+  const now = Date.now();
+  const upcoming = rows.filter((todo) => (reminderAt(todo) ?? 0) > now);
+  const languageChanged = (await Storage.getItemAsync(LANGUAGE_KEY)) !== language;
+  const waiting = await scheduledAlarmIds();
+  for (const todo of upcoming) {
+    if (languageChanged || !todo.alarmId || !waiting.has(todo.alarmId)) {
+      await syncReminder(todo.id, false);
+    }
+  }
+  await Storage.setItemAsync(LANGUAGE_KEY, language);
 }

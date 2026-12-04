@@ -31,22 +31,28 @@ export function setUpAlarms() {
   }
 }
 
-/** Asks once; true when notifications may be shown. */
-async function ensurePermission(): Promise<boolean> {
+/** True when notifications may be shown; asks the person first only when `ask`. */
+async function ensurePermission(ask: boolean): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-  if (!current.canAskAgain) return false;
+  if (!ask || !current.canAskAgain) return false;
   const asked = await Notifications.requestPermissionsAsync();
   return asked.granted;
 }
 
 /**
  * Schedules the alarm. Returns its id, or null when notifications are not allowed
- * (the timer then only rings while the app is open).
+ * (it then only rings while the app is open). `ask`: false to never show the permission prompt,
+ * e.g. when catching up in the background.
  */
-export async function scheduleAlarm(endsAt: number, title: string, body: string): Promise<string | null> {
+export async function scheduleAlarm(
+  endsAt: number,
+  title: string,
+  body: string,
+  ask = true,
+): Promise<string | null> {
   try {
-    if (!(await ensurePermission())) return null;
+    if (!(await ensurePermission(ask))) return null;
     // Checked after the permission prompt, which may have been open for a while.
     // Too late to schedule: it rings in the app instead.
     if (endsAt - Date.now() < 1000) return null;
@@ -67,6 +73,16 @@ export async function scheduleAlarm(endsAt: number, title: string, body: string)
 /** Cancels an alarm that has not rung yet. */
 export async function cancelAlarm(id: string) {
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+}
+
+/** Ids of the alarms the phone still has waiting to ring. */
+export async function scheduledAlarmIds(): Promise<Set<string>> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    return new Set(all.map((n) => n.identifier));
+  } catch {
+    return new Set();
+  }
 }
 
 /** Removes an alarm that already rang from the phone's notification list. */

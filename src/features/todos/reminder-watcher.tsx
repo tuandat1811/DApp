@@ -6,8 +6,9 @@ import { AppState } from 'react-native';
 import { getDb } from '@/db/client';
 import { todos, type Todo } from '@/db/schema';
 import { ring } from '@/features/timers/timer-store';
+import { useLanguage } from '@/i18n';
 
-import { hasRung, markRung, reminderAt, rungLoaded } from './todo-reminders';
+import { hasRung, markRung, reminderAt, resyncReminders, rungLoaded } from './todo-reminders';
 
 /** A reminder that went off longer ago than this went off while the app was not looking. */
 const JUST_DUE_MS = 5000;
@@ -30,13 +31,19 @@ export function ReminderWatcher() {
   );
   // Bumped to look again: at the next reminder, and when the app comes back to the front.
   const [wake, setWake] = useState(0);
+  const { locale } = useLanguage();
 
+  // Phone alarms: fixed up at startup, after a language change, and on coming back to the app
+  // (notifications may have been turned on in the phone's settings meanwhile).
   useEffect(() => {
+    resyncReminders(locale);
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setWake((w) => w + 1);
+      if (state !== 'active') return;
+      setWake((w) => w + 1);
+      resyncReminders(locale);
     });
     return () => sub.remove();
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | undefined;

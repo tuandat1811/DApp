@@ -61,8 +61,9 @@ export function TodoDetail({ todo, today, onClose }: Props) {
     at.setMinutes(Math.ceil(at.getMinutes() / 5) * 5, 0, 0);
     const time = toTime(at.getHours(), at.getMinutes());
     setRemindTime(time);
-    // On Android the clock opens straight away; on iOS and the web the picker shows below.
-    askTime(time, setRemindTime);
+    // On Android the clock opens straight away (closing it turns the reminder back off);
+    // on iOS and the web the picker shows below.
+    askTime(time, setRemindTime, () => setRemindTime(null));
   };
   const canSave = title.trim().length > 0 && changed && !saving;
 
