@@ -11,6 +11,8 @@ import { TopBar } from '@/components/top-bar';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
+import { clearIngredientChecks } from '@/features/recipes/ingredient-checks';
+import { scaleRecipe } from '@/features/recipes/scale';
 import { useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { StepTimers } from '@/features/timers/timer-chip';
@@ -22,8 +24,10 @@ import { formatQuantity } from '@/lib/number';
 /** Cooking mode: one step per page, big text, screen kept on. */
 export default function CookScreen() {
   useKeepAwake();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: recipe } = useRecipe(Number(id));
+  const { id, scale } = useLocalSearchParams<{ id: string; scale?: string }>();
+  const { data: saved } = useRecipe(Number(id));
+  // Same amounts as the recipe screen it was opened from.
+  const recipe = saved ? scaleRecipe(saved, Number(scale ?? 1)) : saved;
   const t = useT();
 
   const close = () => (router.canGoBack() ? router.back() : router.replace(RECIPES_HOME));
@@ -117,7 +121,15 @@ function CookingSteps({ recipe, onFinish }: { recipe: RecipeDetail; onFinish: ()
       </View>
 
       {cooked && (
-        <CookedSheet recipe={recipe} onClose={() => setCooked(false)} onDone={onFinish} />
+        <CookedSheet
+          recipe={recipe}
+          onClose={() => setCooked(false)}
+          onDone={() => {
+            // As on the recipe screen: what was bought is used now.
+            clearIngredientChecks(recipe.id);
+            onFinish();
+          }}
+        />
       )}
     </View>
   );

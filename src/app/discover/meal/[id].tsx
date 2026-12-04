@@ -11,13 +11,20 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
 import { useDbQuery } from '@/db/use-db-query';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { toVietnameseIngredient } from '@/features/discover/ingredient-dictionary';
+import { parseAmount } from '@/features/discover/ingredient-line';
 import { getMeal, mealToRecipeInput, type MealDetail } from '@/features/discover/mealdb';
 import { DISCOVER_HOME } from '@/features/discover/routes';
 import { useStoredIngredientNames } from '@/features/discover/suggestions';
 import { displayName, normalizeName } from '@/features/ingredients/ingredient-repository';
-import { findSavedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
+import {
+  clearIngredientChecks,
+  setIngredientChecked,
+  useIngredientChecks,
+} from '@/features/recipes/ingredient-checks';
+import { findSavedRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
+import { addShoppingItem } from '@/features/shopping/shopping-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage, useT } from '@/i18n';
 
@@ -62,12 +69,36 @@ function MealBody({ meal }: { meal: MealDetail }) {
   // Follows saves and deletes, so the button is right after coming back.
   const { data: savedId } = useDbQuery(() => findSavedRecipe('api', meal.id), [meal.id], ['recipes'], null as number | null);
   const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addedToShopping, setAddedToShopping] = useState(false);
+  const listKey = `meal-${meal.id}`;
+  const checks = useIngredientChecks(listKey);
 
   const items = meal.ingredients.map((i) => {
     const vi = toVietnameseIngredient(i.name);
-    return { ...i, vi, inPantry: stored.has(normalizeName(vi)) };
+    const key = normalizeName(vi);
+    const inPantry = stored.has(key);
+    // Ticked by hand (bought), or else ticked because it is in the fridge.
+    return { ...i, vi, key, inPantry, checked: checks[key] ?? inPantry };
   });
-  const have = items.filter((i) => i.inPantry).length;
+  const have = items.filter((i) => i.checked).length;
+  // One line per ingredient: TheMealDB sometimes lists one twice.
+  const missing = items.filter((i, index) => !i.checked && items.findIndex((o) => o.key === i.key) === index);
+
+  const addMissingToShopping = async () => {
+    // A second tap while saving would add every amount again.
+    if (adding) return;
+    setAdding(true);
+    try {
+      for (const i of missing) {
+        const amount = parseAmount(i.measure);
+        await addShoppingItem({ name: i.vi, quantity: amount.quantity, unit: amount.unit });
+      }
+      setAddedToShopping(true);
+    } finally {
+      setAdding(false);
+    }
+  };
 
   const save = async () => {
     if (saving) return;
@@ -75,6 +106,12 @@ function MealBody({ meal }: { meal: MealDetail }) {
     try {
       // Checked again here in case it was saved since the screen opened.
       const id = (await findSavedRecipe('api', meal.id)) ?? (await saveRecipe(null, mealToRecipeInput(meal)));
+      // Ticks made here carry over to the saved recipe.
+      const saved = await loadRecipe(id);
+      for (const ingredient of saved?.ingredients ?? []) {
+        const tick = checks[normalizeName(ingredient.name)];
+        if (tick !== undefined) setIngredientChecked(id, ingredient.ingredientId, tick);
+      }
       router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, { withAnchor: true });
     } finally {
       setSaving(false);
@@ -114,40 +151,82 @@ function MealBody({ meal }: { meal: MealDetail }) {
         aside={
           items.length > 0
             ? have === items.length
-              ? t.recipes.allInFridge
-              : t.recipes.inFridgeCount(have, items.length)
+              ? t.recipes.allIngredients
+              : t.recipes.haveCount(have, items.length)
             : undefined
         }
         asideColor={have === items.length ? theme.success : theme.textSecondary}>
-        {items.map((item, index) => (
-          <View key={`${item.name}-${index}`}>
-            {index > 0 && <Divider />}
-            <View style={styles.ingredientRow}>
-              <View
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: item.inPantry ? theme.success : 'transparent',
-                    borderColor: item.inPantry ? theme.success : theme.textSecondary,
-                  },
-                ]}
-              />
-              <View style={styles.flex}>
-                {/* TheMealDB names are English; in Vietnamese the saved name leads, the original below. */}
-                <ThemedText>{locale === 'en' ? item.name : displayName(item.vi)}</ThemedText>
-                {locale === 'vi' && item.vi !== item.name ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {item.name}
-                  </ThemedText>
-                ) : null}
-              </View>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.measure}>
-                {item.measure}
-              </ThemedText>
+        {items.map((item, index) => {
+          const name = locale === 'en' ? item.name : displayName(item.vi);
+          const fromFridge = item.checked && checks[item.key] === undefined;
+          return (
+            <View key={`${item.name}-${index}`}>
+              {index > 0 && <Divider />}
+              <Pressable
+                onPress={() => setIngredientChecked(listKey, item.key, !item.checked)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: item.checked }}
+                accessibilityLabel={name}
+                style={({ pressed }) => [styles.ingredientRow, pressed && styles.pressed]}>
+                <View
+                  style={[
+                    styles.checkbox,
+                    { borderColor: item.checked ? theme.success : theme.textSecondary },
+                    item.checked && { backgroundColor: theme.success },
+                  ]}>
+                  {item.checked && (
+                    <ThemedText style={[styles.checkmark, { color: theme.background }]}>✓</ThemedText>
+                  )}
+                </View>
+                <View style={styles.flex}>
+                  {/* TheMealDB names are English; in Vietnamese the saved name leads, the original below. */}
+                  <ThemedText themeColor={item.checked ? 'textSecondary' : 'text'}>{name}</ThemedText>
+                  {locale === 'vi' && item.vi !== item.name ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {item.name}
+                    </ThemedText>
+                  ) : null}
+                  {fromFridge ? (
+                    <ThemedText type="small" style={{ color: theme.success }}>
+                      {t.recipes.inFridgeTag}
+                    </ThemedText>
+                  ) : null}
+                </View>
+                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.measure}>
+                  {item.measure}
+                </ThemedText>
+              </Pressable>
             </View>
-          </View>
-        ))}
+          );
+        })}
       </Section>
+      {Object.keys(checks).length > 0 && (
+        <Pressable
+          onPress={() => clearIngredientChecks(listKey)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.clearChecks, pressed && styles.pressed]}>
+          <ThemedText type="small" style={{ color: theme.accent }}>
+            {t.recipes.clearChecks}
+          </ThemedText>
+        </Pressable>
+      )}
+
+      {missing.length > 0 && (
+        <Pressable
+          onPress={addedToShopping ? () => router.navigate('/shopping') : addMissingToShopping}
+          disabled={adding}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: addedToShopping ? theme.backgroundSelected : theme.accent },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="smallBold" themeColor={addedToShopping ? 'text' : 'onAccent'}>
+            {addedToShopping ? t.recipes.addedToShopping : t.recipes.addMissing(missing.length)}
+          </ThemedText>
+        </Pressable>
+      )}
 
       <Section title={t.recipes.steps} aside={t.discover.meal.stepsLanguage}>
         {meal.steps.map((step, index) => (
@@ -257,11 +336,22 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearChecks: {
+    alignSelf: 'flex-start',
+    marginTop: -Spacing.two,
+  },
+  checkmark: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 13,
+    lineHeight: 16,
   },
   measure: {
     maxWidth: '40%',

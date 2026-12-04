@@ -17,6 +17,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { parseAmount, parseIngredientLine } from '@/features/discover/ingredient-line';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
+import { AISLES, aisleOf } from '@/features/shopping/aisles';
 import {
   addShoppingItem,
   deleteShoppingItem,
@@ -44,6 +45,13 @@ export default function ShoppingScreen() {
 
   const toBuy = items.filter((i) => !i.checked);
   const inBasket = items.filter((i) => i.checked);
+  // Grouped by store section, in the order of a walk through the store.
+  const groups = AISLES.map((aisle) => ({
+    aisle,
+    items: toBuy.filter((i) => aisleOf(i.name, ingredientLabel(i.name)) === aisle),
+  })).filter((g) => g.items.length > 0);
+  // A lone "Khác" heading says nothing.
+  const showAisles = groups.length > 1 || groups[0]?.aisle !== 'other';
 
   const submit = async () => {
     const line = draft.trim();
@@ -108,16 +116,23 @@ export default function ShoppingScreen() {
               </ThemedText>
             ) : null}
 
-            {toBuy.length > 0 && (
-              <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                {toBuy.map((item, index) => (
-                  <View key={item.id}>
-                    {index > 0 && <Divider />}
-                    <ShoppingItemRow item={item} />
-                  </View>
-                ))}
+            {groups.map((group) => (
+              <View key={group.aisle} style={styles.section}>
+                {showAisles && (
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {t.shopping.aisles[group.aisle]}
+                  </ThemedText>
+                )}
+                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                  {group.items.map((item, index) => (
+                    <View key={item.id}>
+                      {index > 0 && <Divider />}
+                      <ShoppingItemRow item={item} />
+                    </View>
+                  ))}
+                </View>
               </View>
-            )}
+            ))}
 
             {inBasket.length > 0 && (
               <View style={styles.section}>

@@ -18,6 +18,8 @@ import {
 } from '@/features/recipes/ingredient-checks';
 import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
+import { scaleRecipe } from '@/features/recipes/scale';
+import { ServingsStepper } from '@/features/recipes/servings-stepper';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { addShoppingItem } from '@/features/shopping/shopping-repository';
 import { StepTimers } from '@/features/timers/timer-chip';
@@ -49,17 +51,19 @@ export default function RecipeScreen() {
   );
 }
 
-function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
+function RecipeBody({ recipe: original }: { recipe: RecipeDetail }) {
   const theme = useTheme();
   const t = useT();
   const [addedToShopping, setAddedToShopping] = useState(false);
   const [adding, setAdding] = useState(false);
   const [cookedOpen, setCookedOpen] = useState(false);
+  /** Amounts are multiplied by this (servings changed). */
+  const [factor, setFactor] = useState(1);
+  const recipe = scaleRecipe(original, factor);
   /** Shown after "Đã nấu": how many fridge items changed. */
   const [cookedNotice, setCookedNotice] = useState<number | null>(null);
 
   const meta = [
-    recipe.servings ? t.recipes.servings(recipe.servings) : '',
     recipe.prepMinutes ? t.recipes.prep(formatMinutes(recipe.prepMinutes)) : '',
     recipe.cookMinutes ? t.recipes.cook(formatMinutes(recipe.cookMinutes)) : '',
   ].filter(Boolean);
@@ -129,7 +133,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
       <View style={styles.cookRow}>
         {recipe.steps.length > 0 && (
           <Pressable
-            onPress={() => router.push({ pathname: '/recipes/cook', params: { id: String(recipe.id) } })}
+            onPress={() => router.push({ pathname: '/recipes/cook', params: { id: String(recipe.id), scale: String(factor) } })}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, styles.flex, { backgroundColor: theme.accent }, pressed && styles.pressed]}>
             <ThemedText type="smallBold" themeColor="onAccent">
@@ -161,6 +165,8 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
             : t.recipes.cookedUnchanged}
         </ThemedText>
       )}
+
+      <ServingsStepper base={original.servings} factor={factor} onChange={setFactor} />
 
       <Section
         title={t.recipes.ingredients}

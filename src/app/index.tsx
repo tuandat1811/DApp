@@ -17,7 +17,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { TodoItem } from '@/features/todos/todo-item';
 import { addTodo, useTodosForDay } from '@/features/todos/todo-repository';
-import { LanguageSheet } from '@/features/settings/language-sheet';
+import { SettingsSheet } from '@/features/settings/settings-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
@@ -28,7 +28,7 @@ export default function TodosScreen() {
   const t = useT();
   // Stays current past midnight and when the app is reopened the next day.
   const today = useToday();
-  const [languageOpen, setLanguageOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [day, setDay] = useState(today);
   const [draft, setDraft] = useState('');
 
@@ -62,9 +62,9 @@ export default function TodosScreen() {
             subtitle={subtitle}
             corner={
               <CornerButton
-                label={t.language.button}
-                accessibilityLabel={t.language.title}
-                onPress={() => setLanguageOpen(true)}
+                label={t.settings.button}
+                accessibilityLabel={t.settings.title}
+                onPress={() => setSettingsOpen(true)}
               />
             }
             actions={
@@ -123,7 +123,7 @@ export default function TodosScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-      {languageOpen && <LanguageSheet onClose={() => setLanguageOpen(false)} />}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </ThemedView>
   );
 }
