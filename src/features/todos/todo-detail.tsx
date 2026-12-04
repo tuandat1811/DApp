@@ -20,13 +20,11 @@ import { alarmsSupported } from '@/features/timers/alarm';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { addDays, fromDateKey, longDate, relativeDayName, toDateKey, type DateKey } from '@/lib/date';
+import { addDays, fromDateKey, longDate, relativeDayName, type DateKey } from '@/lib/date';
 
-import { parseTime, reminderAt, toTime } from './todo-reminders';
+import { askTime, TimePicker } from './time-picker';
+import { reminderAt, toTime } from './todo-reminders';
 import { deleteTodo, updateTodo } from './todo-repository';
-
-/** Quick picks for the reminder; any other time is set with the arrows. */
-const REMINDER_PRESETS = ['08:00', '12:00', '18:00', '21:00'];
 
 type Props = {
   todo: Todo;
@@ -56,12 +54,15 @@ export function TodoDetail({ todo, today, onClose }: Props) {
   const reminderPassed =
     !todo.done && remindTime != null && (reminderAt({ dueDate: day, remindTime }) ?? 0) <= now;
 
-  /** An hour from now, on the next 5 minutes; moves the task to tomorrow after 23:00. */
-  const remindInAnHour = () => {
+  /** Turns the reminder on at an hour from now (on the next 5 minutes), then lets it be changed. */
+  const turnOnReminder = () => {
+    if (remindTime != null) return;
     const at = new Date(Date.now() + 60 * 60 * 1000);
     at.setMinutes(Math.ceil(at.getMinutes() / 5) * 5, 0, 0);
-    setDay(toDateKey(at));
-    setRemindTime(toTime(at.getHours(), at.getMinutes()));
+    const time = toTime(at.getHours(), at.getMinutes());
+    setRemindTime(time);
+    // On Android the clock opens straight away; on iOS and the web the picker shows below.
+    askTime(time, setRemindTime);
   };
   const canSave = title.trim().length > 0 && changed && !saving;
 
@@ -160,19 +161,9 @@ export function TodoDetail({ todo, today, onClose }: Props) {
                   selected={remindTime == null}
                   onPress={() => setRemindTime(null)}
                 />
-                {REMINDER_PRESETS.map((time) => (
-                  <Chip
-                    key={time}
-                    label={time}
-                    selected={remindTime === time}
-                    onPress={() => setRemindTime(time)}
-                  />
-                ))}
-                {day === today && <Chip label={t.todos.inOneHour} onPress={remindInAnHour} />}
+                <Chip label={t.todos.remindAtTime} selected={remindTime != null} onPress={turnOnReminder} />
               </View>
-              {remindTime != null && (
-                <TimeStepper time={remindTime} onChange={setRemindTime} />
-              )}
+              {remindTime != null && <TimePicker time={remindTime} onChange={setRemindTime} />}
               {reminderPassed && (
                 <ThemedText type="small" style={{ color: theme.danger }}>
                   {t.todos.reminderPast}
@@ -199,33 +190,6 @@ export function TodoDetail({ todo, today, onClose }: Props) {
         </ThemedView>
       </KeyboardAvoidingView>
     </Modal>
-  );
-}
-
-/** "‹ 08 › : ‹ 30 ›": hours one at a time, minutes five at a time, both wrapping around. */
-function TimeStepper({ time, onChange }: { time: string; onChange: (time: string) => void }) {
-  const t = useT();
-  const [h, m] = parseTime(time) ?? [8, 0];
-  const setHours = (delta: number) => onChange(toTime((h + delta + 24) % 24, m));
-  const setMinutes = (delta: number) => {
-    // Snap to the 5-minute grid first, then step.
-    const snapped = delta > 0 ? Math.floor(m / 5) * 5 : Math.ceil(m / 5) * 5;
-    onChange(toTime(h, (snapped + delta + 60) % 60));
-  };
-  return (
-    <View style={styles.timeRow}>
-      <StepButton label="‹" accessibilityLabel={t.todos.hourBack} onPress={() => setHours(-1)} />
-      <ThemedText type="subtitle" style={styles.timeDigits}>
-        {String(h).padStart(2, '0')}
-      </ThemedText>
-      <StepButton label="›" accessibilityLabel={t.todos.hourForward} onPress={() => setHours(1)} />
-      <ThemedText type="subtitle">:</ThemedText>
-      <StepButton label="‹" accessibilityLabel={t.todos.minuteBack} onPress={() => setMinutes(-5)} />
-      <ThemedText type="subtitle" style={styles.timeDigits}>
-        {String(m).padStart(2, '0')}
-      </ThemedText>
-      <StepButton label="›" accessibilityLabel={t.todos.minuteForward} onPress={() => setMinutes(5)} />
-    </View>
   );
 }
 
@@ -290,17 +254,6 @@ const styles = StyleSheet.create({
   dateText: {
     flex: 1,
     alignItems: 'center',
-  },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-  },
-  timeDigits: {
-    minWidth: 36,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
   },
   stepButton: {
     width: 36,

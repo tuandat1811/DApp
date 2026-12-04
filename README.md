@@ -93,7 +93,7 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 
 ## Nhắc việc (to-do)
 
-- Chạm vào một việc → mục **Nhắc lúc**: chọn nhanh 08:00, 12:00, 18:00, 21:00, **Sau 1 tiếng** (chỉ khi đang xem hôm nay; quá nửa đêm thì việc tự chuyển sang ngày mai), rồi chỉnh bằng mũi tên (giờ ±1, phút ±5). **Không nhắc** để tắt.
+- Chạm vào một việc → mục **Nhắc nhở**: chọn **Không nhắc** hoặc **Nhắc lúc…**, rồi chọn giờ cụ thể bằng bộ chọn giờ của máy: bánh xe cuộn ngay trong sheet trên iOS, đồng hồ của Android (mở ngay khi bấm "Nhắc lúc…", chạm vào giờ để đổi lại), ô chọn giờ của trình duyệt trên web (`src/features/todos/time-picker.tsx`, `@react-native-community/datetimepicker`, có sẵn trong Expo Go). Giờ mặc định là khoảng 1 tiếng nữa.
 - Giờ nhắc gắn với ngày của việc (lưu dạng "HH:MM" ở cột `todos.remind_time`): chuyển việc sang ngày khác thì giờ nhắc đi theo. Việc có giờ nhắc hiện "⏰ 08:00" trong danh sách.
 - Đến giờ thì báo giống hẹn giờ nấu: app đang mở thì hiện màn hình "Nhắc việc" và rung; app ở nền hoặc đã tắt thì điện thoại hiện thông báo có chuông. Dùng chung kênh Android "Hẹn giờ & nhắc việc".
 - Tick xong hoặc xoá việc thì huỷ luôn chuông. Bỏ tick thì chuông được đặt lại nếu giờ nhắc còn ở phía trước.
