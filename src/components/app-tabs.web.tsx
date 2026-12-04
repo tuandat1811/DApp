@@ -46,15 +46,22 @@ export default function AppTabs() {
 
 // `ref` is dropped: its type from TabTrigger does not match Pressable's, and nothing needs it.
 export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTriggerSlotProps) {
-  const narrow = useWindowDimensions().width < 600;
+  const width = useWindowDimensions().width;
+  const narrow = width < 600;
+  // Small phones: tighter buttons so all five fit.
+  const tight = width < 380;
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable
+      {...props}
+      style={({ pressed }) => [narrow && styles.tabSlotNarrow, pressed && styles.pressed]}>
       <ThemedView
         type={isFocused ? 'accent' : 'backgroundElement'}
-        style={[styles.tabButtonView, narrow && styles.tabButtonNarrow]}>
+        style={[styles.tabButtonView, narrow && styles.tabButtonNarrow, tight && styles.tabButtonTight]}>
         <ThemedText
+          numberOfLines={1}
           type={isFocused ? 'smallBold' : 'small'}
-          themeColor={isFocused ? 'onAccent' : 'textSecondary'}>
+          themeColor={isFocused ? 'onAccent' : 'textSecondary'}
+          style={tight && styles.tabLabelTight}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -119,8 +126,21 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
+  tabSlotNarrow: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
   tabButtonNarrow: {
     paddingHorizontal: Spacing.two,
+    alignItems: 'center',
+  },
+  tabButtonTight: {
+    paddingHorizontal: Spacing.one,
+    minWidth: 0,
+  },
+  tabLabelTight: {
+    fontSize: 12,
+    lineHeight: 18,
   },
   tabButtonView: {
     paddingVertical: Spacing.one,

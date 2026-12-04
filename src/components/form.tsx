@@ -48,6 +48,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   input: {
+    // Web: a text field will not shrink below its default width otherwise (rows of fields
+    // on a narrow phone).
+    minWidth: 0,
     fontFamily: Fonts.body,
     fontSize: 16,
     paddingHorizontal: Spacing.three,

@@ -309,6 +309,8 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     aspectRatio: 16 / 10,
+    // Tablets and landscape: the photo would otherwise fill the screen.
+    maxHeight: 320,
     borderRadius: Radius.card,
   },
   button: {

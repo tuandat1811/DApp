@@ -27,8 +27,11 @@ import { TimerAlarm } from '@/features/timers/timer-alarm';
 import { loadTimers } from '@/features/timers/timer-store';
 import { ReminderWatcher } from '@/features/todos/reminder-watcher';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
+import { lockPhonesToPortrait } from '@/lib/orientation';
 
 SplashScreen.preventAutoHideAsync();
+
+lockPhonesToPortrait();
 
 const queryClient = new QueryClient();
 

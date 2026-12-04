@@ -164,6 +164,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // Web: a text field will not shrink below its default width otherwise.
+    minWidth: 0,
     fontFamily: Fonts.body,
     fontSize: 16,
     paddingHorizontal: Spacing.three,

@@ -23,7 +23,7 @@ export const vi = {
     dbError: 'Không mở được cơ sở dữ liệu',
   },
   tabs: {
-    todos: 'Việc cần làm',
+    todos: 'Công việc',
     fridge: 'Tủ lạnh',
     shopping: 'Đi chợ',
     recipes: 'Công thức',

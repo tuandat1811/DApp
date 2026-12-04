@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -34,6 +34,10 @@ function titleSize(title: string) {
  */
 export function SceneHeader({ title, subtitle, actions, corner, children }: Props) {
   const theme = useTheme();
+  // A long title (a recipe name) on a phone, or any title on a small phone (320 pt), would
+  // wrap a word per line beside the buttons: the buttons go below it instead.
+  const width = useWindowDimensions().width;
+  const stacked = actions != null && ((width < 420 && titleSize(title) != null) || width < 360);
   return (
     <View style={styles.wrap}>
       <View style={[styles.panel, { backgroundColor: theme.scene }]}>
@@ -60,8 +64,8 @@ export function SceneHeader({ title, subtitle, actions, corner, children }: Prop
 
         {corner ? <View style={styles.corner}>{corner}</View> : null}
 
-        <View style={styles.top}>
-          <View style={styles.titles}>
+        <View style={[styles.top, stacked && styles.topStacked]}>
+          <View style={[styles.titles, stacked && styles.titlesStacked]}>
             <ThemedText
               type="display"
               style={[{ color: theme.sceneText }, titleSize(title)]}
@@ -190,6 +194,16 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     opacity: 0.55,
     transform: [{ rotate: '-4deg' }],
+  },
+  topStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  titlesStacked: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignSelf: 'stretch',
   },
   top: {
     flexDirection: 'row',

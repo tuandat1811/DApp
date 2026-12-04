@@ -2,7 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SceneHeader } from '@/components/scene-header';
@@ -198,6 +206,8 @@ function OnlineRecipes({ ingredients }: { ingredients: { name: string; mealDbNam
 
 function MealCard({ meal }: { meal: MealSummary }) {
   const theme = useTheme();
+  // Tablets and landscape: three across, so the photos stay a sensible size.
+  const wide = useWindowDimensions().width >= 600;
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/discover/meal/[id]', params: { id: meal.id } })}
@@ -205,6 +215,7 @@ function MealCard({ meal }: { meal: MealSummary }) {
       accessibilityLabel={meal.name}
       style={({ pressed }) => [
         styles.mealCard,
+        wide && styles.mealCardWide,
         { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
@@ -385,6 +396,10 @@ const styles = StyleSheet.create({
     maxWidth: '50%',
     borderRadius: Radius.card,
     overflow: 'hidden',
+  },
+  mealCardWide: {
+    flexBasis: '30%',
+    maxWidth: '33.4%',
   },
   mealImage: {
     width: '100%',
