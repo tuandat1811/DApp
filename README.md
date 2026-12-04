@@ -83,13 +83,13 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 
 ## Hẹn giờ nấu
 
-- **Nút ⏱** hiện dưới mỗi bước có ghi thời gian, ở trang công thức và ở chế độ nấu. App đọc được "15 phút", "1 giờ 30 phút", "nửa tiếng", "30 giây", "10-12 minutes" (lấy số nhỏ), "1 hour"… (`src/features/timers/durations.ts`). Một bước ghi hai thời gian thì có hai nút.
+- **Nút ⏱** hiện dưới mỗi bước có ghi thời gian, ở trang công thức và ở chế độ nấu. App đọc được "15 phút", "1 giờ 30 phút", "nửa tiếng", "1 tiếng rưỡi", "2 phút 30 giây", "10-12 minutes" (lấy số nhỏ), "1 hour"… (`src/features/timers/durations.ts`). Một bước ghi hai thời gian thì có hai nút.
 - Bấm nút để bắt đầu; bấm lại để huỷ. Giờ đang chạy hiện ngay trong khung đầu trang của mọi tab, kèm nút ✕ để huỷ.
 - **Khi hết giờ**: lúc app đang mở thì hiện màn hình "Hết giờ!" và rung liên tục tới khi bấm **Tắt báo thức**. Lúc app ở nền hoặc đã tắt thì điện thoại hiện thông báo có chuông (kênh Android riêng "Hẹn giờ nấu ăn", mức ưu tiên cao nhất).
-- Lần đầu bấm, app xin quyền gửi thông báo. Nếu bạn từ chối, giờ vẫn đếm trong app nhưng sẽ không kêu khi app ở nền; bật lại trong Cài đặt của máy.
+- Lần đầu bấm, app xin quyền gửi thông báo. Nếu bạn từ chối, máy sẽ không kêu khi app ở nền; giờ đã hết trong lúc đó sẽ báo "Hết giờ!" ngay khi bạn mở lại app (nếu hết chưa quá 1 tiếng). Bật lại thông báo trong Cài đặt của máy.
 - Giờ đang chạy được lưu (`expo-sqlite/kv-store`), nên tắt app rồi mở lại vẫn còn.
 - Trên Android, thông báo có thể đến trễ vài giây vì hệ thống gom việc để tiết kiệm pin.
-- **Bản web** chỉ đếm và hiện "Hết giờ!" khi trang đang mở, không có chuông thông báo.
+- **Bản web** không có chuông thông báo. Giờ hết trong lúc trang đóng hoặc ở tab khác sẽ báo "Hết giờ!" khi bạn quay lại trang.
 - Thông báo dùng được trong Expo Go (chỉ thông báo cục bộ, không cần server).
 
 ## Gợi ý món trên mạng

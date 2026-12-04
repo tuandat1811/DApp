@@ -34,19 +34,25 @@ const UNIT_SECONDS: Record<string, number> = {
 
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
 const UNIT = String.raw`giây|phút|giờ|tiếng|seconds?|secs?|minutes?|mins?|hours?|hrs?`;
-// "1 giờ 30 phút", "10-15 phút", "10 to 12 minutes", "1 hour and 20 minutes".
+/** "1 tiếng rưỡi" (1.5 h), "2 and a half hours", "1 hour and a half". */
+const HALF = String.raw`\s+(?:rưỡi|and\s+a\s+half)`;
+// "1 giờ 30 phút", "10-15 phút", "10 to 12 minutes", "1 hour and 20 minutes", "1 tiếng rưỡi".
 const AMOUNT = new RegExp(
-  String.raw`(${NUMBER})(?:\s*(?:-|–|to|đến|tới)\s*${NUMBER})?\s*(${UNIT})(?![\p{L}])` +
-    String.raw`(?:\s*(?:and\s+|và\s+)?(${NUMBER})\s*(phút|minutes?|mins?|giây|seconds?|secs?)(?![\p{L}]))?`,
+  String.raw`(?<![\p{L}\d.,])(?<n>${NUMBER})(?<half1>${HALF})?(?:\s*(?:-|–|to|đến|tới)\s*${NUMBER})?\s*(?<unit>${UNIT})(?![\p{L}])(?<half2>${HALF}(?![\p{L}]))?` +
+    String.raw`(?:\s*(?:and\s+|và\s+)?(?<n2>${NUMBER})\s*(?<unit2>phút|minutes?|mins?|giây|seconds?|secs?)(?![\p{L}]))?`,
   'giu',
 );
-/** "nửa tiếng", "nửa giờ", "half an hour", "an hour", "một tiếng". */
-const WORDS = /(nửa tiếng|nửa giờ|half an hour|an hour|một tiếng|một giờ)(?![\p{L}])/giu;
+/** "nửa tiếng", "half an hour", "một tiếng rưỡi", "an hour and a half". */
+const WORDS =
+  /(?<![\p{L}])(nửa tiếng|nửa giờ|half an hour|an hour and a half|an hour|một tiếng rưỡi|một giờ rưỡi|một tiếng|một giờ)(?![\p{L}])/giu;
 const WORD_SECONDS: Record<string, number> = {
   'nửa tiếng': 1800,
   'nửa giờ': 1800,
   'half an hour': 1800,
+  'an hour and a half': 5400,
   'an hour': 3600,
+  'một tiếng rưỡi': 5400,
+  'một giờ rưỡi': 5400,
   'một tiếng': 3600,
   'một giờ': 3600,
 };
@@ -61,8 +67,11 @@ export function findDurations(text: string): FoundDuration[] {
   const lower = text.toLowerCase();
 
   for (const m of lower.matchAll(AMOUNT)) {
-    let seconds = toNumber(m[1]) * UNIT_SECONDS[m[2]];
-    if (m[3] && m[4]) seconds += toNumber(m[3]) * UNIT_SECONDS[m[4]];
+    const g = m.groups!;
+    const unit = UNIT_SECONDS[g.unit];
+    let seconds = toNumber(g.n) * unit;
+    if (g.half1 || g.half2) seconds += unit / 2;
+    if (g.n2 && g.unit2) seconds += toNumber(g.n2) * UNIT_SECONDS[g.unit2];
     found.push({ seconds: Math.round(seconds), index: m.index ?? 0 });
   }
   for (const m of lower.matchAll(WORDS)) {

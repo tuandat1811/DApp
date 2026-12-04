@@ -5,10 +5,12 @@
 
 export function setUpAlarms() {}
 
-export async function scheduleAlarm(_seconds: number, _title: string, _body: string): Promise<string | null> {
+export async function scheduleAlarm(_endsAt: number, _title: string, _body: string): Promise<string | null> {
   return null;
 }
 
 export async function cancelAlarm(_id: string) {}
+
+export async function clearAlarm(_id: string) {}
 
 export const alarmsSupported = false;

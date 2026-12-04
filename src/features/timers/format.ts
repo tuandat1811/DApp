@@ -1,10 +1,13 @@
 import { getT } from '@/i18n';
 import { formatMinutes } from '@/lib/number';
 
-/** 900 → "15 phút", 45 → "45 giây". */
+/** 900 → "15 phút", 45 → "45 giây", 150 → "2 phút 30 giây". */
 export function formatDuration(seconds: number): string {
-  if (seconds < 60) return getT().timers.seconds(seconds);
-  return formatMinutes(Math.round(seconds / 60));
+  const t = getT().timers;
+  if (seconds < 60) return t.seconds(seconds);
+  const minutes = formatMinutes(Math.floor(seconds / 60));
+  const rest = seconds % 60;
+  return rest === 0 ? minutes : `${minutes} ${t.seconds(rest)}`;
 }
 
 /** Time left as a clock: "14:59", "1:02:03". */

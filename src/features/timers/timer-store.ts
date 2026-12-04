@@ -1,7 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 
-import { cancelAlarm, scheduleAlarm } from './alarm';
+import { cancelAlarm, clearAlarm, scheduleAlarm } from './alarm';
 
 export type Timer = {
   id: string;
@@ -26,23 +26,52 @@ const STORAGE_KEY = 'timers';
 
 const useTimerStore = create<TimerState>(() => ({ running: [], ringing: [] }));
 
+/** A timer that ended longer ago than this ended while the app was not looking. */
+const JUST_ENDED_MS = 5000;
+/**
+ * A timer with no phone alarm (notifications not allowed, or web) that ended while the app was
+ * away still rings when the app comes back, unless it ended longer ago than this.
+ */
+const MISSED_MS = 60 * 60 * 1000;
+
+/** Whether a timer that has ended should still ring in the app. */
+function shouldRing(timer: Timer, now: number) {
+  const late = now - timer.endsAt;
+  return late <= JUST_ENDED_MS || (timer.alarmId == null && late <= MISSED_MS);
+}
+
+/** Set while the saved timers are being read, so a save cannot overwrite them first. */
+let loading: Promise<void> | null = null;
+
 function save() {
-  Storage.setItemAsync(STORAGE_KEY, JSON.stringify(useTimerStore.getState().running)).catch(() => {});
+  (loading ?? Promise.resolve())
+    .then(() => Storage.setItemAsync(STORAGE_KEY, JSON.stringify(useTimerStore.getState().running)))
+    .catch(() => {});
 }
 
 /**
  * Restores timers that were running when the app was closed. Ones that ended in the meantime
- * are dropped: the phone's notification already rang for them.
+ * are dropped when the phone's notification rang for them; ones without a notification are kept
+ * so they ring now (see `collectEnded`).
  */
-export async function loadTimers() {
-  try {
-    const saved = JSON.parse((await Storage.getItemAsync(STORAGE_KEY)) ?? '[]') as Timer[];
-    const now = Date.now();
-    useTimerStore.setState({ running: saved.filter((t) => t.endsAt > now) });
+export function loadTimers() {
+  loading = (async () => {
+    try {
+      const saved = JSON.parse((await Storage.getItemAsync(STORAGE_KEY)) ?? '[]') as Timer[];
+      const now = Date.now();
+      const kept = saved.filter((t) => t.endsAt > now || shouldRing(t, now));
+      // Keep any timer started while this was loading.
+      useTimerStore.setState((s) => ({
+        running: [...kept.filter((t) => !s.running.some((r) => r.id === t.id)), ...s.running],
+      }));
+    } catch {
+      // Start with none.
+    }
+  })();
+  loading.finally(() => {
+    loading = null;
     save();
-  } catch {
-    // Start with none.
-  }
+  });
 }
 
 /** Starts a timer and schedules its phone alarm. Returns false if notifications are not allowed. */
@@ -60,7 +89,7 @@ export async function startTimer(input: {
   useTimerStore.setState((s) => ({ running: [...s.running, timer] }));
   save();
 
-  const alarmId = await scheduleAlarm(input.seconds, input.notificationTitle, input.notificationBody);
+  const alarmId = await scheduleAlarm(endsAt, input.notificationTitle, input.notificationBody);
   const stillRunning = useTimerStore.getState().running.some((t) => t.id === id);
   if (!stillRunning) {
     // Cancelled while the alarm was being scheduled.
@@ -81,19 +110,17 @@ export function cancelTimer(id: string) {
   save();
 }
 
-/** A timer that ended longer ago than this ended while the app was not looking. */
-const JUST_ENDED_MS = 5000;
-
 /**
- * Moves timers that have ended out of `running`. Ones that ended just now ring in the app
- * (when `appActive`); ones that ended while the app was in the background are dropped,
- * since the phone's notification already rang for them.
+ * Moves timers that have ended out of `running` and rings for them in the app. Waits while the
+ * app is in the background, so nothing is missed. Back in the app, a timer that ended a while ago
+ * is dropped without ringing when the phone's notification already rang for it.
  */
 export function collectEnded(now: number, appActive: boolean) {
+  if (!appActive) return;
   const { running, ringing } = useTimerStore.getState();
   const ended = running.filter((t) => t.endsAt <= now);
   if (ended.length === 0) return;
-  const ringNow = appActive ? ended.filter((t) => now - t.endsAt <= JUST_ENDED_MS) : [];
+  const ringNow = ended.filter((t) => shouldRing(t, now));
   useTimerStore.setState({
     running: running.filter((t) => t.endsAt > now),
     ringing: [...ringing, ...ringNow],
@@ -102,6 +129,10 @@ export function collectEnded(now: number, appActive: boolean) {
 }
 
 export function dismissRinging() {
+  // The phone's notification for these may be showing too; turning off the alarm clears it.
+  for (const timer of useTimerStore.getState().ringing) {
+    if (timer.alarmId) clearAlarm(timer.alarmId);
+  }
   useTimerStore.setState({ ringing: [] });
 }
 

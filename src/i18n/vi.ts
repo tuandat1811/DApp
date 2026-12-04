@@ -281,7 +281,6 @@ export const vi = {
     dismiss: 'Tắt báo thức',
     noPermission:
       'Chưa được phép gửi thông báo, nên hẹn giờ chỉ báo khi app đang mở. Bật thông báo cho app trong Cài đặt của máy.',
-    webNote: 'Bản web chỉ báo khi trang đang mở.',
   },
 };
 

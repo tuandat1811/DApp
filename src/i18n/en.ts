@@ -278,6 +278,5 @@ export const en: Messages = {
     dismiss: 'Stop alarm',
     noPermission:
       'Notifications are not allowed, so timers only ring while the app is open. Turn on notifications for the app in your phone’s Settings.',
-    webNote: 'The web version only rings while the page is open.',
   },
 };

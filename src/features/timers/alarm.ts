@@ -44,14 +44,18 @@ async function ensurePermission(): Promise<boolean> {
  * Schedules the alarm. Returns its id, or null when notifications are not allowed
  * (the timer then only rings while the app is open).
  */
-export async function scheduleAlarm(seconds: number, title: string, body: string): Promise<string | null> {
+export async function scheduleAlarm(endsAt: number, title: string, body: string): Promise<string | null> {
   try {
     if (!(await ensurePermission())) return null;
+    // Measured after the permission prompt, which may have been open for a while.
+    const seconds = Math.round((endsAt - Date.now()) / 1000);
+    // Too late to schedule: the timer rings in the app instead.
+    if (seconds < 1) return null;
     return await Notifications.scheduleNotificationAsync({
       content: { title, body, sound: true },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: Math.max(1, Math.round(seconds)),
+        seconds,
         channelId: CHANNEL_ID,
       },
     });
@@ -60,8 +64,14 @@ export async function scheduleAlarm(seconds: number, title: string, body: string
   }
 }
 
+/** Cancels an alarm that has not rung yet. */
 export async function cancelAlarm(id: string) {
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+}
+
+/** Removes an alarm that already rang from the phone's notification list. */
+export async function clearAlarm(id: string) {
+  await Notifications.dismissNotificationAsync(id).catch(() => {});
 }
 
 export const alarmsSupported = true;
