@@ -53,6 +53,11 @@ export function TodoItem({ todo, day, today }: Props) {
           style={todo.done && styles.doneText}>
           {todo.title}
         </ThemedText>
+        {todo.remindTime && !todo.done && !carriedOver && (
+          <ThemedText type="small" style={{ color: theme.accent }}>
+            {t.todos.remindAt(todo.remindTime)}
+          </ThemedText>
+        )}
         {carriedOver && (
           <ThemedText type="small" style={{ color: theme.danger }}>
             {t.todos.carriedFrom(shortDate(todo.dueDate))}

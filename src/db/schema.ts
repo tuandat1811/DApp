@@ -38,6 +38,10 @@ export const todos = sqliteTable(
     dueDate: text('due_date').notNull(),
     done: integer('done', { mode: 'boolean' }).notNull().default(false),
     doneAt: integer('done_at', { mode: 'timestamp_ms' }),
+    /** Reminder time on the due day, "HH:MM" local; null for no reminder. Moves with the day. */
+    remindTime: text('remind_time'),
+    /** The phone notification scheduled for the reminder, so it can be cancelled. */
+    alarmId: text('alarm_id'),
     createdAt: createdAt(),
   },
   (t) => [index('todos_due_date_idx').on(t.dueDate)],

@@ -16,10 +16,19 @@ export type Timer = {
   alarmId: string | null;
 };
 
+/** Something ringing in the app: a timer that ended or a to-do reminder that is due. */
+export type Ringing = {
+  id: string;
+  label: string;
+  /** Its phone notification, cleared when the alarm is turned off. */
+  alarmId: string | null;
+  kind: 'timer' | 'reminder';
+};
+
 type TimerState = {
   running: Timer[];
-  /** Timers that ended while the app was open, waiting to be turned off. */
-  ringing: Timer[];
+  /** Alarms waiting to be turned off. */
+  ringing: Ringing[];
 };
 
 const STORAGE_KEY = 'timers';
@@ -123,15 +132,25 @@ export function collectEnded(now: number, appActive: boolean) {
   const ringNow = ended.filter((t) => shouldRing(t, now));
   useTimerStore.setState({
     running: running.filter((t) => t.endsAt > now),
-    ringing: [...ringing, ...ringNow],
+    ringing: [
+      ...ringing,
+      ...ringNow.map((t): Ringing => ({ id: t.id, label: t.label, alarmId: t.alarmId, kind: 'timer' })),
+    ],
   });
   save();
 }
 
+/** Rings in the app (once per id) for something other than a timer, e.g. a to-do reminder. */
+export function ring(entry: Ringing) {
+  useTimerStore.setState((s) =>
+    s.ringing.some((r) => r.id === entry.id) ? s : { ringing: [...s.ringing, entry] },
+  );
+}
+
 export function dismissRinging() {
   // The phone's notification for these may be showing too; turning off the alarm clears it.
-  for (const timer of useTimerStore.getState().ringing) {
-    if (timer.alarmId) clearAlarm(timer.alarmId);
+  for (const entry of useTimerStore.getState().ringing) {
+    if (entry.alarmId) clearAlarm(entry.alarmId);
   }
   useTimerStore.setState({ ringing: [] });
 }

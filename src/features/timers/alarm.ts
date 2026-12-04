@@ -3,8 +3,8 @@ import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 /**
- * The phone's own alarm for a timer: a local notification scheduled for when it ends, so it
- * rings even when the app is in the background or closed. Local notifications work in Expo Go.
+ * The phone's own alarm for a timer or a to-do reminder: a local notification scheduled for that
+ * time, so it rings even when the app is in the background or closed. Works in Expo Go.
  */
 
 const CHANNEL_ID = 'timers';
@@ -23,7 +23,7 @@ export function setUpAlarms() {
   if (Platform.OS === 'android') {
     // A channel of its own, loud enough to hear over a stove fan.
     Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Hẹn giờ nấu ăn / Cooking timers',
+      name: 'Hẹn giờ & nhắc việc / Timers & reminders',
       importance: AndroidImportance.MAX,
       vibrationPattern: [0, 500, 300, 500, 300, 500],
       enableVibrate: true,
@@ -47,15 +47,15 @@ async function ensurePermission(): Promise<boolean> {
 export async function scheduleAlarm(endsAt: number, title: string, body: string): Promise<string | null> {
   try {
     if (!(await ensurePermission())) return null;
-    // Measured after the permission prompt, which may have been open for a while.
-    const seconds = Math.round((endsAt - Date.now()) / 1000);
-    // Too late to schedule: the timer rings in the app instead.
-    if (seconds < 1) return null;
+    // Checked after the permission prompt, which may have been open for a while.
+    // Too late to schedule: it rings in the app instead.
+    if (endsAt - Date.now() < 1000) return null;
+    // A clock time rather than "in N seconds", so the alarm keeps to the clock even days ahead.
     return await Notifications.scheduleNotificationAsync({
       content: { title, body, sound: true },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds,
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: endsAt,
         channelId: CHANNEL_ID,
       },
     });

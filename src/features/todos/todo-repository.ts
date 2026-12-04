@@ -5,6 +5,8 @@ import { getDb } from '@/db/client';
 import { todos, type Todo } from '@/db/schema';
 import type { DateKey } from '@/lib/date';
 
+import { dropReminder, skipIfPast, syncReminder, type ReminderResult } from './todo-reminders';
+
 /**
  * To-dos for one day, re-rendering whenever the table changes.
  * When looking at today, unfinished to-dos from earlier days are carried over too.
@@ -34,6 +36,7 @@ export async function addTodo(title: string, day: DateKey) {
 export async function toggleTodo(todo: Todo, today: DateKey) {
   const done = !todo.done;
   const carriedOver = done && todo.dueDate < today;
+  if (!done) await skipIfPast(todo.id, todo);
   await getDb()
     .update(todos)
     .set({
@@ -42,15 +45,31 @@ export async function toggleTodo(todo: Todo, today: DateKey) {
       ...(carriedOver ? { dueDate: today } : {}),
     })
     .where(eq(todos.id, todo.id));
+  // Done: no reminder. Not done again: the reminder comes back if its time is still ahead.
+  if (todo.remindTime) await syncReminder(todo.id);
 }
 
-/** Saves the detail sheet: new title and/or day in one write. */
-export async function updateTodo(id: number, changes: { title: string; dueDate: DateKey }) {
+/**
+ * Saves the detail sheet: title, day and reminder time in one write, then sets the phone alarm.
+ * Returns 'notAllowed' when a reminder was set but notifications are off.
+ */
+export async function updateTodo(
+  id: number,
+  changes: { title: string; dueDate: DateKey; remindTime: string | null },
+): Promise<ReminderResult> {
   const title = changes.title.trim();
-  if (!title) return;
-  await getDb().update(todos).set({ title, dueDate: changes.dueDate }).where(eq(todos.id, id));
+  if (!title) return 'none';
+  await skipIfPast(id, changes);
+  await getDb()
+    .update(todos)
+    .set({ title, dueDate: changes.dueDate, remindTime: changes.remindTime })
+    .where(eq(todos.id, id));
+  return syncReminder(id);
 }
 
 export async function deleteTodo(id: number) {
-  await getDb().delete(todos).where(eq(todos.id, id));
+  const db = getDb();
+  const [todo] = await db.select({ alarmId: todos.alarmId }).from(todos).where(eq(todos.id, id)).limit(1);
+  if (todo) await dropReminder(todo);
+  await db.delete(todos).where(eq(todos.id, id));
 }

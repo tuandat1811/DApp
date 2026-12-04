@@ -25,6 +25,7 @@ import migrations from '@/db/migrations/migrations';
 import { setUpAlarms } from '@/features/timers/alarm';
 import { TimerAlarm } from '@/features/timers/timer-alarm';
 import { loadTimers } from '@/features/timers/timer-store';
+import { ReminderWatcher } from '@/features/todos/reminder-watcher';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
@@ -101,6 +102,7 @@ function MigratedApp({ db }: { db: Database }) {
         */}
         <AppTabs key={locale} />
         <TimerAlarm />
+        <ReminderWatcher />
       </ThemeProvider>
     </QueryClientProvider>
   );

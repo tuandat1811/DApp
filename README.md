@@ -8,7 +8,7 @@ Xây bằng **Expo SDK 58** + **Expo Router**, dữ liệu lưu trên máy bằn
 
 | Tab | Trạng thái |
 |---|---|
-| Việc cần làm | ✅ Thêm, tick xong, xoá, xem theo ngày. Chạm vào một việc để mở chi tiết: sửa tên, chuyển sang ngày khác (Hôm nay, Ngày mai, Cuối tuần, Tuần sau hoặc chọn ngày) hoặc xoá. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
+| Việc cần làm | ✅ Thêm, tick xong, xoá, xem theo ngày. Chạm vào một việc để mở chi tiết: sửa tên, chuyển sang ngày khác (Hôm nay, Ngày mai, Cuối tuần, Tuần sau hoặc chọn ngày), **đặt giờ nhắc** (báo chuông đúng giờ, như hẹn giờ nấu) hoặc xoá. Việc chưa xong của các ngày trước tự hiện ở "Hôm nay". |
 | Tủ lạnh | ✅ Thêm, sửa, xoá đồ trong ngăn mát, ngăn đá và tủ bếp, kèm số lượng, đơn vị và hạn sử dụng. Gợi ý tên từ nguyên liệu đã có. Cảnh báo món sắp hết hạn (≤ 3 ngày) và đã hết hạn, kèm bộ lọc theo vị trí. |
 | Đi chợ | ✅ Danh sách đi chợ: gõ tự nhiên ("500 g thịt bò"), cùng nguyên liệu thì tự cộng dồn (kể cả g ↔ kg, ml ↔ l). Tick món đã mua, rồi bấm "Cất vào tủ lạnh" để chuyển cả loạt vào tủ. |
 | Công thức | ✅ Thêm, sửa, xoá công thức: nguyên liệu, các bước, số người, thời gian. Mỗi món hiện thiếu bao nhiêu nguyên liệu so với tủ lạnh, kèm bộ lọc "Nấu được ngay" và "Yêu thích". Tìm món không cần gõ dấu. Nút đưa nguyên liệu còn thiếu vào Đi chợ. **Chế độ nấu**: từng bước một, chữ to, màn hình không tắt. **Hẹn giờ**: bước nào có ghi thời gian ("Nấu trong 15 phút") thì có nút ⏱ ngay dưới bước đó, bấm là đếm ngược và báo chuông khi hết giờ. **Đã nấu**: trừ nguyên liệu đã dùng khỏi tủ (đồ sắp hết hạn bị trừ trước), có thể chỉnh từng món trước khi lưu. |
@@ -30,7 +30,7 @@ Expo Go đã có sẵn `expo-sqlite`, nên chưa cần development build.
 src/
   app/                  # màn hình (Expo Router): index = Việc cần làm, fridge, recipes, discover
   components/           # component dùng chung, thanh tab (app-tabs.tsx native, app-tabs.web.tsx web)
-  features/todos/       # màn hình to-do: truy vấn dữ liệu + item
+  features/todos/       # màn hình to-do: truy vấn dữ liệu + item, giờ nhắc (todo-reminders, reminder-watcher)
   features/pantry/      # tủ lạnh: truy vấn, form thêm/sửa, tính hạn sử dụng
   features/ingredients/ # tìm / tạo nguyên liệu chuẩn hoá (dùng chung cho tủ lạnh và công thức)
   features/recipes/     # công thức: truy vấn (kèm so khớp với tủ lạnh), lưu, xoá, trừ tủ khi "Đã nấu"
@@ -90,6 +90,15 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 - Giờ đang chạy được lưu (`expo-sqlite/kv-store`), nên tắt app rồi mở lại vẫn còn.
 - Trên Android, thông báo có thể đến trễ vài giây vì hệ thống gom việc để tiết kiệm pin.
 - **Bản web** không có chuông thông báo. Giờ hết trong lúc trang đóng hoặc ở tab khác sẽ báo "Hết giờ!" khi bạn quay lại trang.
+
+## Nhắc việc (to-do)
+
+- Chạm vào một việc → mục **Nhắc lúc**: chọn nhanh 08:00, 12:00, 18:00, 21:00, **Sau 1 tiếng** (chỉ khi đang xem hôm nay; quá nửa đêm thì việc tự chuyển sang ngày mai), rồi chỉnh bằng mũi tên (giờ ±1, phút ±5). **Không nhắc** để tắt.
+- Giờ nhắc gắn với ngày của việc (lưu dạng "HH:MM" ở cột `todos.remind_time`): chuyển việc sang ngày khác thì giờ nhắc đi theo. Việc có giờ nhắc hiện "⏰ 08:00" trong danh sách.
+- Đến giờ thì báo giống hẹn giờ nấu: app đang mở thì hiện màn hình "Nhắc việc" và rung; app ở nền hoặc đã tắt thì điện thoại hiện thông báo có chuông. Dùng chung kênh Android "Hẹn giờ & nhắc việc".
+- Tick xong hoặc xoá việc thì huỷ luôn chuông. Bỏ tick thì chuông được đặt lại nếu giờ nhắc còn ở phía trước.
+- Chọn một giờ đã qua thì app báo "Giờ này đã qua nên sẽ không nhắc" và sẽ không kêu.
+- Thông báo của điện thoại được lưu id ở `todos.alarm_id` để huỷ được (`src/features/todos/todo-reminders.ts`). Khi app đang mở, `ReminderWatcher` tự báo đúng giờ; trên web hoặc khi tắt thông báo, giờ nhắc bị lỡ lúc app đóng sẽ báo khi bạn mở lại (nếu chưa quá 1 tiếng).
 - Thông báo dùng được trong Expo Go (chỉ thông báo cục bộ, không cần server).
 
 ## Gợi ý món trên mạng

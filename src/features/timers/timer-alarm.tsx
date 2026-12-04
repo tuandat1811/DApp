@@ -14,8 +14,9 @@ const VIBRATION = [0, 700, 500];
 
 /**
  * Mounted once at the root. Notices timers that end while the app is open and rings for
- * them: a full-screen alarm that vibrates until turned off (the phone's notification also
- * plays its sound). When the app is closed, the notification alone does the ringing.
+ * them (and for to-do reminders, see ReminderWatcher): a full-screen alarm that vibrates until
+ * turned off (the phone's notification also plays its sound). When the app is closed, the
+ * notification alone does the ringing.
  */
 export function TimerAlarm() {
   const theme = useTheme();
@@ -46,11 +47,11 @@ export function TimerAlarm() {
         <ThemedView style={styles.card}>
           <ThemedText style={styles.bell}>⏰</ThemedText>
           <ThemedText type="title" style={styles.center}>
-            {t.timers.ringingTitle}
+            {ringing.every((r) => r.kind === 'reminder') ? t.timers.reminderRingingTitle : t.timers.ringingTitle}
           </ThemedText>
-          {ringing.map((timer) => (
-            <ThemedText key={timer.id} themeColor="textSecondary" style={styles.center}>
-              {timer.label}
+          {ringing.map((entry) => (
+            <ThemedText key={entry.id} themeColor="textSecondary" style={styles.center}>
+              {entry.label}
             </ThemedText>
           ))}
           <Pressable
