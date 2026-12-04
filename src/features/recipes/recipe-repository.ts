@@ -30,12 +30,13 @@ async function loadRecipeSummaries() {
       // select Drizzle renders ${recipes.id} as a bare "id", which inside the subquery
       // would mean ri.id instead of the recipe's id.
       /** Required (non-optional) ingredients. */
+      // Counted per ingredient: a recipe may list the same one twice.
       ingredientCount: sql<number>`(
-        select count(*) from recipe_ingredients ri
+        select count(distinct ri.ingredient_id) from recipe_ingredients ri
         where ri.recipe_id = "recipes"."id" and ri.optional = 0)`,
       /** Required ingredients that are currently in the fridge, freezer or pantry. */
       haveCount: sql<number>`(
-        select count(*) from recipe_ingredients ri
+        select count(distinct ri.ingredient_id) from recipe_ingredients ri
         where ri.recipe_id = "recipes"."id" and ri.optional = 0
           and exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id))`,
     })

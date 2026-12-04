@@ -32,14 +32,16 @@ async function loadSuggestions(today: DateKey) {
   const db = getDb();
   const soon = addDays(today, SOON_DAYS);
 
+  // One row per (recipe, ingredient), so an ingredient listed twice counts once.
   const rows = await db.all<{ id: number; title: string; total: number; have: number; expiring: number }>(sql`
     select r.id, r.title,
-      count(ri.id) as total,
+      count(*) as total,
       sum(exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id)) as have,
       sum(exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id
         and p.expires_at between ${today} and ${soon})) as expiring
     from recipes r
-    join recipe_ingredients ri on ri.recipe_id = r.id and ri.optional = 0
+    join (select distinct recipe_id, ingredient_id from recipe_ingredients where optional = 0) ri
+      on ri.recipe_id = r.id
     group by r.id
     having have > 0`);
 

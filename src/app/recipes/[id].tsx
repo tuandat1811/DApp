@@ -60,6 +60,9 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
 
   const required = recipe.ingredients.filter((i) => !i.optional);
   const missing = required.filter((i) => !i.inPantry);
+  // Counted per ingredient: a recipe may list one twice (its amounts are added on the list).
+  const requiredCount = new Set(required.map((i) => i.ingredientId)).size;
+  const missingCount = new Set(missing.map((i) => i.ingredientId)).size;
 
   const addMissingToShopping = async () => {
     // A second tap while saving would add every amount again (the list tops up same items).
@@ -154,7 +157,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           required.length > 0
             ? missing.length === 0
               ? t.recipes.allInFridge
-              : t.recipes.inFridgeCount(required.length - missing.length, required.length)
+              : t.recipes.inFridgeCount(requiredCount - missingCount, requiredCount)
             : undefined
         }
         asideColor={missing.length === 0 ? theme.success : theme.textSecondary}>
@@ -210,7 +213,7 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           <ThemedText type="smallBold" themeColor={addedToShopping ? 'text' : 'onAccent'}>
             {addedToShopping
               ? t.recipes.addedToShopping
-              : t.recipes.addMissing(missing.length)}
+              : t.recipes.addMissing(missingCount)}
           </ThemedText>
         </Pressable>
       )}

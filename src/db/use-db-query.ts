@@ -17,11 +17,21 @@ export function useDbQuery<T>(
 
   useEffect(() => {
     let active = true;
-    const run = () =>
+    // Several changes in a row start several loads; only the latest one may set the data,
+    // or a slow early load could overwrite a newer result.
+    let latest = 0;
+    const run = () => {
+      const ticket = ++latest;
       load().then(
-        (result) => active && setData(result),
-        (err: Error) => active && setError(err),
+        (result) => {
+          if (active && ticket === latest) {
+            setData(result);
+            setError(null);
+          }
+        },
+        (err: Error) => active && ticket === latest && setError(err),
       );
+    };
     run();
     const subscription = addDatabaseChangeListener(({ tableName }) => {
       if (tables.includes(tableName)) run();

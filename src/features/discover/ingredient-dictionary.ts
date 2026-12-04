@@ -54,23 +54,42 @@ const PAIRS: { vi: string[]; en: string[]; /** English name for display when not
   { vi: ['rau mùi', 'ngò'], en: ['Coriander', 'Cilantro'] },
 ];
 
-const byVi = new Map<string, (typeof PAIRS)[number]>();
-const byEn = new Map<string, (typeof PAIRS)[number]>();
+type Pair = (typeof PAIRS)[number];
+
+const viKey = (name: string) => name.normalize('NFC').trim().toLowerCase();
+
+/** Vietnamese names as written ("bò", "bơ"). */
+const byVi = new Map<string, Pair>();
+/**
+ * The same names without accents, for names typed without them ("trung ga").
+ * Accents matter: "bò" (beef) and "bơ" (butter) are both "bo", so a key shared by two
+ * different rows is dropped (null) and only the exact spelling finds them.
+ */
+const byViFolded = new Map<string, Pair | null>();
+const byEn = new Map<string, Pair>();
 for (const pair of PAIRS) {
-  pair.vi.forEach((v) => byVi.set(foldText(v), pair));
-  pair.en.forEach((e) => byEn.set(e.toLowerCase(), pair));
-  // The display name is shown in English mode, so it has to map back when a form is saved.
-  if (pair.display) byEn.set(pair.display.toLowerCase(), pair);
+  for (const v of pair.vi) {
+    byVi.set(viKey(v), pair);
+    const folded = foldText(v);
+    const seen = byViFolded.get(folded);
+    byViFolded.set(folded, seen === undefined || seen === pair ? pair : null);
+  }
+  // The display name ("Cooking oil") must map back too: it is what the person sees and edits.
+  for (const e of [...pair.en, ...(pair.display ? [pair.display] : [])]) byEn.set(e.toLowerCase(), pair);
+}
+
+function lookupVi(name: string): Pair | undefined {
+  return byVi.get(viKey(name)) ?? byViFolded.get(foldText(name)) ?? undefined;
 }
 
 /** "Trứng gà" → "Egg" (TheMealDB's name), or null when unknown. */
 export function toMealDbIngredient(vietnameseName: string): string | null {
-  return byVi.get(foldText(vietnameseName))?.en[0] ?? null;
+  return lookupVi(vietnameseName)?.en[0] ?? null;
 }
 
 /** "trứng gà" → "Eggs", for showing a Vietnamese name in English; null when unknown. */
 export function toEnglishIngredient(vietnameseName: string): string | null {
-  const pair = byVi.get(foldText(vietnameseName));
+  const pair = lookupVi(vietnameseName);
   if (!pair) return null;
   // Sentence case, like every other name in the app: "Oyster Sauce" → "Oyster sauce".
   const name = pair.display ?? pair.en[0];

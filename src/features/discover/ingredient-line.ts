@@ -39,8 +39,8 @@ function cleanNote(note: string | null): string | null {
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const UNIT_PATTERN = new RegExp(`^(${UNITS.map(escape).join('|')})(?=\\s|$|\\.)\\.?\\s*`, 'iu');
 
-/** "1 1/2", "1/2", "1,5", "200", "½" at the start of the text. */
-const QUANTITY_PATTERN = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])\s*(?:-\s*\d+(?:[.,]\d+)?\s*)?/u;
+/** "1 1/2", "1½", "1/2", "1,5", "200", "½" at the start of the text. */
+const QUANTITY_PATTERN = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[½¼¾⅓⅔]|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])\s*(?:-\s*\d+(?:[.,]\d+)?\s*)?/u;
 
 /** " 1 nhánh" / " 300g" at the end of a line. */
 const TRAILING_AMOUNT = new RegExp(
@@ -53,6 +53,8 @@ const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '
 function toNumber(text: string): number | null {
   const t = text.trim();
   if (FRACTIONS[t] != null) return FRACTIONS[t];
+  const withFraction = t.match(/^(\d+)\s*([½¼¾⅓⅔])$/u);
+  if (withFraction) return Number(withFraction[1]) + FRACTIONS[withFraction[2]];
   const mixed = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
   if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
   const frac = t.match(/^(\d+)\/(\d+)$/);
