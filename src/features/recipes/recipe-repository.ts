@@ -5,6 +5,8 @@ import { ingredients, recipeIngredients, recipes, recipeSteps, type RecipeSource
 import { useDbQuery } from '@/db/use-db-query';
 import { findOrCreateIngredient } from '@/features/ingredients/ingredient-repository';
 
+import { clearIngredientChecks } from './ingredient-checks';
+
 /** Tables a recipe view depends on; "what's in the fridge" included. */
 const RECIPE_TABLES = [
   'recipes',
@@ -217,4 +219,5 @@ export async function setFavorite(id: number, favorite: boolean) {
 /** Ingredients and steps go with it (ON DELETE CASCADE). */
 export async function deleteRecipe(id: number) {
   await getDb().delete(recipes).where(eq(recipes.id, id));
+  clearIngredientChecks(id);
 }

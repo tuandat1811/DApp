@@ -9,8 +9,13 @@ import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TopBar } from '@/components/top-bar';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
+import {
+  clearIngredientChecks,
+  setIngredientChecked,
+  useIngredientChecks,
+} from '@/features/recipes/ingredient-checks';
 import { setFavorite, useRecipe, type RecipeDetail } from '@/features/recipes/recipe-repository';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RECIPES_HOME } from '@/features/recipes/routes';
@@ -59,8 +64,13 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
     recipe.cookMinutes ? t.recipes.cook(formatMinutes(recipe.cookMinutes)) : '',
   ].filter(Boolean);
 
+  const checks = useIngredientChecks(recipe.id);
+  const hasManualChecks = Object.keys(checks).length > 0;
+  /** Ticked by hand (bought), or else ticked because it is in the fridge. */
+  const isChecked = (i: RecipeDetail['ingredients'][number]) => checks[i.ingredientId] ?? i.inPantry;
+
   const required = recipe.ingredients.filter((i) => !i.optional);
-  const missing = required.filter((i) => !i.inPantry);
+  const missing = required.filter((i) => !isChecked(i));
   // Counted per ingredient: a recipe may list one twice (its amounts are added on the list).
   const requiredCount = new Set(required.map((i) => i.ingredientId)).size;
   const missingCount = new Set(missing.map((i) => i.ingredientId)).size;
@@ -157,8 +167,8 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
         aside={
           required.length > 0
             ? missing.length === 0
-              ? t.recipes.allInFridge
-              : t.recipes.inFridgeCount(requiredCount - missingCount, requiredCount)
+              ? t.recipes.allIngredients
+              : t.recipes.haveCount(requiredCount - missingCount, requiredCount)
             : undefined
         }
         asideColor={missing.length === 0 ? theme.success : theme.textSecondary}>
@@ -167,39 +177,69 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
             {t.recipes.noIngredients}
           </ThemedText>
         ) : (
-          recipe.ingredients.map((item, index) => (
-            <View key={item.id}>
-              {index > 0 && <Divider />}
-              <View style={styles.ingredientRow}>
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: item.inPantry ? theme.success : 'transparent', borderColor: item.inPantry ? theme.success : theme.textSecondary },
-                  ]}
-                />
-                <View style={styles.flex}>
-                  <ThemedText>
-                    {ingredientLabel(item.name)}
-                    {item.optional ? (
+          recipe.ingredients.map((item, index) => {
+            const checked = isChecked(item);
+            const fromFridge = checked && checks[item.ingredientId] === undefined;
+            const name = ingredientLabel(item.name);
+            return (
+              <View key={item.id}>
+                {index > 0 && <Divider />}
+                <Pressable
+                  onPress={() => setIngredientChecked(recipe.id, item.ingredientId, !checked)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked }}
+                  accessibilityLabel={name}
+                  style={({ pressed }) => [styles.ingredientRow, pressed && styles.pressed]}>
+                  <View
+                    style={[
+                      styles.checkbox,
+                      { borderColor: checked ? theme.success : theme.textSecondary },
+                      checked && { backgroundColor: theme.success },
+                    ]}>
+                    {checked && (
+                      <ThemedText style={[styles.checkmark, { color: theme.background }]}>✓</ThemedText>
+                    )}
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText themeColor={checked ? 'textSecondary' : 'text'}>
+                      {name}
+                      {item.optional ? (
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {'  '}{t.recipes.optionalTag}
+                        </ThemedText>
+                      ) : null}
+                    </ThemedText>
+                    {item.note ? (
                       <ThemedText type="small" themeColor="textSecondary">
-                        {'  '}{t.recipes.optionalTag}
+                        {item.note}
                       </ThemedText>
                     ) : null}
+                    {fromFridge ? (
+                      <ThemedText type="small" style={{ color: theme.success }}>
+                        {t.recipes.inFridgeTag}
+                      </ThemedText>
+                    ) : null}
+                  </View>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {formatQuantity(item.quantity, item.unit) || (item.unit && unitLabel(item.unit))}
                   </ThemedText>
-                  {item.note ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {item.note}
-                    </ThemedText>
-                  ) : null}
-                </View>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {formatQuantity(item.quantity, item.unit) || (item.unit && unitLabel(item.unit))}
-                </ThemedText>
+                </Pressable>
               </View>
-            </View>
-          ))
+            );
+          })
         )}
       </Section>
+      {hasManualChecks && (
+        <Pressable
+          onPress={() => clearIngredientChecks(recipe.id)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.clearChecks, pressed && styles.pressed]}>
+          <ThemedText type="small" style={{ color: theme.accent }}>
+            {t.recipes.clearChecks}
+          </ThemedText>
+        </Pressable>
+      )}
 
       {missing.length > 0 && (
         <Pressable
@@ -253,6 +293,8 @@ function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           onDone={(n) => {
             setCookedOpen(false);
             setCookedNotice(n);
+            // Bought for this cook and now used: next time starts from the fridge again.
+            clearIngredientChecks(recipe.id);
           }}
         />
       )}
@@ -346,11 +388,22 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkmark: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  clearChecks: {
+    alignSelf: 'flex-start',
+    marginTop: -Spacing.two,
   },
   stepRow: {
     flexDirection: 'row',
