@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Divider } from '@/components/divider';
-import { SceneHeader } from '@/components/scene-header';
+import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -96,7 +97,17 @@ export default function ShoppingScreen() {
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <SceneHeader title={t.shopping.title} subtitle={subtitle} />
+          <SceneHeader
+            title={t.shopping.title}
+            subtitle={subtitle}
+            actions={
+              <HeaderButton
+                label={t.scan.button}
+                filled
+                onPress={() => router.push('/shopping/scan')}
+              />
+            }
+          />
 
           <ScrollView
             style={styles.list}

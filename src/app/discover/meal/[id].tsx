@@ -25,6 +25,7 @@ import {
 } from '@/features/recipes/ingredient-checks';
 import { findSavedRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { addShoppingItem } from '@/features/shopping/shopping-repository';
+import { SHOPPING_HOME } from '@/features/shopping/routes';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage, useT } from '@/i18n';
 
@@ -214,7 +215,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
 
       {missing.length > 0 && (
         <Pressable
-          onPress={addedToShopping ? () => router.navigate('/shopping') : addMissingToShopping}
+          onPress={addedToShopping ? () => router.navigate(SHOPPING_HOME) : addMissingToShopping}
           disabled={adding}
           accessibilityRole="button"
           style={({ pressed }) => [

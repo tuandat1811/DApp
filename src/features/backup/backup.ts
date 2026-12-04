@@ -19,8 +19,12 @@ const TABLES = [
   'recipe_steps',
   'pantry_items',
   'shopping_items',
+  'product_codes',
 ] as const;
 type Table = (typeof TABLES)[number];
+
+/** Tables added after the first backups were made: an older backup simply has none. */
+const LATER_TABLES: ReadonlySet<Table> = new Set(['product_codes']);
 
 type Row = Record<string, unknown>;
 
@@ -54,6 +58,7 @@ const LINKS: Partial<Record<Table, { column: string; to: Table; required: boolea
     { column: 'ingredient_id', to: 'ingredients', required: false },
     { column: 'recipe_id', to: 'recipes', required: false },
   ],
+  product_codes: [{ column: 'ingredient_id', to: 'ingredients', required: true }],
 };
 
 /**
@@ -106,6 +111,7 @@ export function parseBackup(text: string): Backup | null {
     return null;
   }
   for (const name of TABLES) {
+    if (b.tables[name] === undefined && LATER_TABLES.has(name)) b.tables[name] = [];
     const rows = b.tables[name];
     if (!Array.isArray(rows) || rows.some((r) => typeof r !== 'object' || r === null)) return null;
   }

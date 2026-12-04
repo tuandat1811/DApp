@@ -26,6 +26,7 @@ import { setUpAlarms } from '@/features/timers/alarm';
 import { TimerAlarm } from '@/features/timers/timer-alarm';
 import { loadTimers } from '@/features/timers/timer-store';
 import { ReminderWatcher } from '@/features/todos/reminder-watcher';
+import { WidgetSync } from '@/features/widgets/widget-sync';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 import { lockPhonesToPortrait } from '@/lib/orientation';
 
@@ -106,6 +107,7 @@ function MigratedApp({ db }: { db: Database }) {
         <AppTabs key={locale} />
         <TimerAlarm />
         <ReminderWatcher />
+        <WidgetSync />
       </ThemeProvider>
     </QueryClientProvider>
   );

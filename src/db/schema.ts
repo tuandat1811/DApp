@@ -151,6 +151,26 @@ export const shoppingItems = sqliteTable('shopping_items', {
   createdAt: createdAt(),
 });
 
+/**
+ * Barcodes scanned before, and the ingredient each one turned out to be, so a second scan of the
+ * same product ticks the right shopping item at once, even offline.
+ */
+export const productCodes = sqliteTable(
+  'product_codes',
+  {
+    id: id(),
+    /** EAN/UPC digits as scanned. */
+    code: text('code').notNull(),
+    /** The product's own name, e.g. "Sữa tươi Vinamilk 1L". */
+    name: text('name').notNull(),
+    ingredientId: integer('ingredient_id')
+      .notNull()
+      .references(() => ingredients.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('product_codes_code_idx').on(t.code)],
+);
+
 export type Todo = typeof todos.$inferSelect;
 export type NewTodo = typeof todos.$inferInsert;
 export type Ingredient = typeof ingredients.$inferSelect;
@@ -158,4 +178,5 @@ export type PantryItem = typeof pantryItems.$inferSelect;
 export type Recipe = typeof recipes.$inferSelect;
 export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
 export type RecipeStep = typeof recipeSteps.$inferSelect;
+export type ProductCode = typeof productCodes.$inferSelect;
 export type ShoppingItem = typeof shoppingItems.$inferSelect;

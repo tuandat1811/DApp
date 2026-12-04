@@ -23,6 +23,7 @@ import { ServingsStepper } from '@/features/recipes/servings-stepper';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { addShoppingItem } from '@/features/shopping/shopping-repository';
 import { StepTimers } from '@/features/timers/timer-chip';
+import { SHOPPING_HOME } from '@/features/shopping/routes';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { unitLabel } from '@/i18n/units';
@@ -249,7 +250,7 @@ function RecipeBody({ recipe: original }: { recipe: RecipeDetail }) {
 
       {missing.length > 0 && (
         <Pressable
-          onPress={addedToShopping ? () => router.navigate('/shopping') : addMissingToShopping}
+          onPress={addedToShopping ? () => router.navigate(SHOPPING_HOME) : addMissingToShopping}
           disabled={adding}
           accessibilityRole="button"
           style={({ pressed }) => [

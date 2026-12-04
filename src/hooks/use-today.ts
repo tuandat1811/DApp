@@ -5,10 +5,21 @@ import { AppState } from 'react-native';
 import { todayKey, type DateKey } from '@/lib/date';
 
 /**
- * Today's date, kept current: at midnight while the app is open, when the app comes back from
- * the background (often the next morning), and when the screen is shown again.
+ * Today's date, kept current at midnight while the app is open and when the app comes back from
+ * the background (often the next morning). Works outside the navigator too.
  */
+export function useCurrentDay(): DateKey {
+  return useDay()[0];
+}
+
+/** useCurrentDay, also refreshed when the screen is shown again. */
 export function useToday(): DateKey {
+  const [today, setToday] = useDay();
+  useFocusEffect(useCallback(() => setToday(todayKey()), [setToday]));
+  return today;
+}
+
+function useDay() {
   const [today, setToday] = useState(todayKey);
 
   useEffect(() => {
@@ -32,7 +43,5 @@ export function useToday(): DateKey {
     };
   }, []);
 
-  useFocusEffect(useCallback(() => setToday(todayKey()), []));
-
-  return today;
+  return [today, setToday] as const;
 }
