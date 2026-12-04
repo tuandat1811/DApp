@@ -11,6 +11,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.aerial0328.dapp",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FBF2E8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -55,6 +57,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "aerial0328",
+    "extra": {
+      "eas": {
+        "projectId": "008d01d5-a968-434b-8c38-cf51baeb6a5e"
+      }
     }
   }
 }
