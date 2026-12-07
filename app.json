@@ -91,6 +91,15 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      "./plugins/with-android-shortcuts",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DApp đọc ảnh bạn chọn để lấy công thức nấu ăn.",
+          "cameraPermission": "DApp dùng camera để chụp công thức nấu ăn và quét mã vạch.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

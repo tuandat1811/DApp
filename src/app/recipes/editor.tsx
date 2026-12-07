@@ -10,6 +10,8 @@ import { ThemedView } from '@/components/themed-view';
 import { TopBar, TopBarButton } from '@/components/top-bar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
+import { PhotoImport } from '@/features/recipes/photo-import';
+import type { RecipeDraft } from '@/features/recipes/recipe-from-text';
 import { deleteRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { useTheme } from '@/hooks/use-theme';
@@ -150,6 +152,27 @@ export default function RecipeEditorScreen() {
     router.dismissTo(RECIPES_HOME);
   };
 
+  /** A recipe read from a photo: fills what is still empty, and adds to the lists. */
+  const fillFromPhoto = (draft: RecipeDraft) => {
+    if (!title.trim() && draft.title) setTitle(draft.title);
+    if (!servings.trim() && draft.servings != null) setServings(String(draft.servings));
+    if (!description.trim() && draft.extra) setDescription(draft.extra);
+    if (draft.ingredients.length > 0) {
+      const read = draft.ingredients.map((i) => ({
+        ...newIngredient(),
+        name: i.name,
+        quantity: i.quantity != null ? formatDecimal(i.quantity) : '',
+        unit: i.unit ?? '',
+        note: i.note ?? '',
+      }));
+      setItems((list) => [...list.filter((i) => i.name.trim()), ...read]);
+    }
+    if (draft.steps.length > 0) {
+      const read = draft.steps.map((text) => ({ ...newStep(), text }));
+      setSteps((list) => [...list.filter((s) => s.text.trim()), ...read]);
+    }
+  };
+
   // ---- list helpers ----
   const updateItem = (key: number, patch: Partial<IngredientDraft>) =>
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
@@ -183,6 +206,8 @@ export default function RecipeEditorScreen() {
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}>
+              {recipeId == null && <PhotoImport onRead={fillFromPhoto} />}
+
               <Field label={e.name}>
                 <TextField value={title} onChangeText={setTitle} placeholder={e.namePlaceholder} autoFocus={recipeId == null} />
               </Field>

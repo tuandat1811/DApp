@@ -99,6 +99,10 @@ export const vi = {
     remindAtTime: 'Nhắc lúc…',
     changeTime: 'Chạm để đổi giờ',
     noReminder: 'Không nhắc',
+    fieldRepeat: 'Lặp lại',
+    noRepeat: 'Không lặp',
+    repeats: { daily: 'Hằng ngày', weekly: 'Hằng tuần', monthly: 'Hằng tháng' },
+    repeatHint: 'Đánh dấu xong thì việc lần sau tự được thêm, kèm giờ nhắc.',
     reminderPast: 'Giờ này đã qua nên sẽ không nhắc.',
     remindAt: (time: string) => `⏰ ${time}`,
     reminderTitle: '⏰ Nhắc việc',
@@ -224,6 +228,18 @@ export const vi = {
       next: 'Tiếp ›',
       finish: 'Xong · Đã nấu',
     },
+    photo: {
+      heading: 'Có sẵn công thức trên giấy?',
+      hint: 'Chụp trang sách hoặc chọn ảnh chụp màn hình, app sẽ đọc chữ và điền sẵn bên dưới.',
+      camera: 'Chụp ảnh',
+      library: 'Chọn ảnh',
+      reading: 'Đang đọc chữ trong ảnh…',
+      read: (ingredients: number, steps: number) =>
+        `Đã điền ${ingredients} nguyên liệu và ${steps} bước. Máy có thể đọc sai chữ, hãy kiểm tra lại trước khi lưu.`,
+      nothing: 'Không đọc được chữ nào trong ảnh. Thử chụp rõ và thẳng hơn.',
+      failed: 'Không đọc được ảnh này. Thử ảnh khác.',
+      cameraDenied: 'Cần quyền dùng camera để chụp ảnh. Bật trong Cài đặt của máy.',
+    },
     editor: {
       newTitle: 'Công thức mới',
       editTitle: 'Sửa công thức',
@@ -318,6 +334,12 @@ export const vi = {
         'Trang này không có dữ liệu công thức mà app đọc được. Bạn có thể tự thêm ở tab Công thức.',
       mealDb: (status: number) => `TheMealDB trả về lỗi ${status}`,
     },
+  },
+  share: {
+    button: 'Chia sẻ',
+    heading: (n: number) => `🛒 Đi chợ – ${n} món`,
+    copied: 'Đã chép danh sách. Dán vào Zalo, Messenger… để gửi.',
+    failed: 'Không chia sẻ được. Thử lại nhé.',
   },
   scan: {
     button: 'Quét mã',

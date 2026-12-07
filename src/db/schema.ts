@@ -28,6 +28,9 @@ export const ingredients = sqliteTable(
   (t) => [uniqueIndex('ingredients_name_unique').on(t.name)],
 );
 
+export const REPEATS = ['daily', 'weekly', 'monthly'] as const;
+export type Repeat = (typeof REPEATS)[number];
+
 /** Daily to-do items. `dueDate` is a local calendar day, "YYYY-MM-DD". */
 export const todos = sqliteTable(
   'todos',
@@ -42,6 +45,13 @@ export const todos = sqliteTable(
     remindTime: text('remind_time'),
     /** The phone notification scheduled for the reminder, so it can be cancelled. */
     alarmId: text('alarm_id'),
+    /** Comes back every day, week or month: ticking it off adds the next one. */
+    repeat: text('repeat', { enum: REPEATS }),
+    /**
+     * The next one that ticking this off added, so un-ticking can take it back.
+     * Not a foreign key: a backup restores rows in any order.
+     */
+    nextId: integer('next_id'),
     createdAt: createdAt(),
   },
   (t) => [index('todos_due_date_idx').on(t.dueDate)],

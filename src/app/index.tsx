@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -6,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +33,22 @@ export default function TodosScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [day, setDay] = useState(today);
   const [draft, setDraft] = useState('');
+  const input = useRef<TextInputInstance>(null);
+
+  // "dapp:///?new=1" (the "Add to-do" shortcut on the app icon): today, typing straight away.
+  const params = useLocalSearchParams<{ new?: string }>();
+  const compose = params.new != null;
+  if (compose && day !== today) setDay(today);
+  useEffect(() => {
+    if (!compose) return;
+    // After the screen has settled, or the keyboard opens and closes again on Android. The param
+    // goes only then: clearing it re-runs this effect, which would cancel the focus.
+    const timer = setTimeout(() => {
+      input.current?.focus();
+      router.setParams({ new: undefined });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [compose]);
 
   // When the date changes while looking at "today", follow it to the new today.
   const [shownToday, setShownToday] = useState(today);
@@ -95,6 +113,7 @@ export default function TodosScreen() {
 
           <View style={styles.composer}>
             <TextInput
+              ref={input}
               value={draft}
               onChangeText={setDraft}
               onSubmitEditing={submit}

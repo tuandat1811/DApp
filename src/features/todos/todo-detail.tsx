@@ -15,7 +15,7 @@ import { Field, TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import type { Todo } from '@/db/schema';
+import { REPEATS, type Repeat, type Todo } from '@/db/schema';
 import { alarmsSupported } from '@/features/timers/alarm';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,12 +45,16 @@ export function TodoDetail({ todo, today, onClose }: Props) {
   const [title, setTitle] = useState(todo.title);
   const [day, setDay] = useState<DateKey>(todo.dueDate);
   const [remindTime, setRemindTime] = useState<string | null>(todo.remindTime);
+  const [repeat, setRepeat] = useState<Repeat | null>(todo.repeat);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const now = useNow(remindTime != null);
 
   const changed =
-    title.trim() !== todo.title || day !== todo.dueDate || remindTime !== todo.remindTime;
+    title.trim() !== todo.title ||
+    day !== todo.dueDate ||
+    remindTime !== todo.remindTime ||
+    repeat !== todo.repeat;
   const reminderPassed =
     !todo.done && remindTime != null && (reminderAt({ dueDate: day, remindTime }) ?? 0) <= now;
 
@@ -80,7 +84,7 @@ export function TodoDetail({ todo, today, onClose }: Props) {
     if (!canSave) return;
     setSaving(true);
     try {
-      const reminder = await updateTodo(todo.id, { title, dueDate: day, remindTime });
+      const reminder = await updateTodo(todo.id, { title, dueDate: day, remindTime, repeat });
       if (reminder === 'notAllowed' && alarmsSupported) Alert.alert(t.timers.noPermission);
       onClose();
     } finally {
@@ -168,6 +172,25 @@ export function TodoDetail({ todo, today, onClose }: Props) {
               {reminderPassed && (
                 <ThemedText type="small" style={{ color: theme.danger }}>
                   {t.todos.reminderPast}
+                </ThemedText>
+              )}
+            </Field>
+
+            <Field label={t.todos.fieldRepeat}>
+              <View style={styles.row}>
+                <Chip label={t.todos.noRepeat} selected={repeat == null} onPress={() => setRepeat(null)} />
+                {REPEATS.map((r) => (
+                  <Chip
+                    key={r}
+                    label={t.todos.repeats[r]}
+                    selected={repeat === r}
+                    onPress={() => setRepeat(r)}
+                  />
+                ))}
+              </View>
+              {repeat != null && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t.todos.repeatHint}
                 </ThemedText>
               )}
             </Field>

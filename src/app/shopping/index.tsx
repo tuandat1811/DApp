@@ -27,6 +27,7 @@ import {
   useShoppingList,
   type ShoppingRow,
 } from '@/features/shopping/shopping-repository';
+import { shareText, shoppingListText, type ShareResult } from '@/features/shopping/share-list';
 import { useTheme } from '@/hooks/use-theme';
 import { formatQuantity } from '@/lib/number';
 import { useT } from '@/i18n';
@@ -43,6 +44,7 @@ export default function ShoppingScreen() {
   const [busy, setBusy] = useState(false);
   // "500g" alone: an amount but nothing to buy.
   const [needsName, setNeedsName] = useState(false);
+  const [shared, setShared] = useState<ShareResult | null>(null);
 
   const toBuy = items.filter((i) => !i.checked);
   const inBasket = items.filter((i) => i.checked);
@@ -84,6 +86,11 @@ export default function ShoppingScreen() {
     }
   };
 
+  const share = async () => {
+    const result = await shareText(shoppingListText(items));
+    setShared(result === 'shared' ? null : result);
+  };
+
   const subtitle =
     items.length === 0
       ? t.shopping.emptySubtitle
@@ -101,11 +108,14 @@ export default function ShoppingScreen() {
             title={t.shopping.title}
             subtitle={subtitle}
             actions={
-              <HeaderButton
-                label={t.scan.button}
-                filled
-                onPress={() => router.push('/shopping/scan')}
-              />
+              <>
+                {toBuy.length > 0 && <HeaderButton label={t.share.button} onPress={share} />}
+                <HeaderButton
+                  label={t.scan.button}
+                  filled
+                  onPress={() => router.push('/shopping/scan')}
+                />
+              </>
             }
           />
 
@@ -113,6 +123,23 @@ export default function ShoppingScreen() {
             style={styles.list}
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled">
+            {shared != null && (
+              <View
+                style={[
+                  styles.notice,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    borderLeftColor: shared === 'copied' ? theme.success : theme.danger,
+                  },
+                ]}>
+                <ThemedText
+                  type="small"
+                  style={{ color: shared === 'copied' ? theme.success : theme.danger }}>
+                  {shared === 'copied' ? t.share.copied : t.share.failed}
+                </ThemedText>
+              </View>
+            )}
+
             {putAway != null && putAway > 0 && (
               <View style={[styles.notice, { backgroundColor: theme.backgroundElement, borderLeftColor: theme.success }]}>
                 <ThemedText type="small" style={{ color: theme.success }}>

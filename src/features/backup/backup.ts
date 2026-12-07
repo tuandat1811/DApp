@@ -48,6 +48,7 @@ const table = (name: Table) => sql.identifier(name);
 
 /** Columns pointing at another table's id; `required` ones cannot be empty. */
 const LINKS: Partial<Record<Table, { column: string; to: Table; required: boolean }[]>> = {
+  todos: [{ column: 'next_id', to: 'todos', required: false }],
   recipe_ingredients: [
     { column: 'recipe_id', to: 'recipes', required: true },
     { column: 'ingredient_id', to: 'ingredients', required: true },

@@ -53,6 +53,11 @@ export function TodoItem({ todo, day, today }: Props) {
           style={todo.done && styles.doneText}>
           {todo.title}
         </ThemedText>
+        {todo.repeat && !todo.done && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {`↻ ${t.todos.repeats[todo.repeat]}`}
+          </ThemedText>
+        )}
         {todo.remindTime && !todo.done && !carriedOver && (
           <ThemedText type="small" style={{ color: theme.accent }}>
             {t.todos.remindAt(todo.remindTime)}

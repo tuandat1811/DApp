@@ -96,6 +96,10 @@ export const en: Messages = {
     remindAtTime: 'Remind me at…',
     changeTime: 'Tap to change',
     noReminder: 'No reminder',
+    fieldRepeat: 'Repeat',
+    noRepeat: 'Never',
+    repeats: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' },
+    repeatHint: 'Ticking it off adds the next one, with its reminder.',
     reminderPast: 'This time has passed, so there will be no reminder.',
     remindAt: (time) => `⏰ ${time}`,
     reminderTitle: '⏰ Reminder',
@@ -221,6 +225,18 @@ export const en: Messages = {
       next: 'Next ›',
       finish: 'Done · Cooked',
     },
+    photo: {
+      heading: 'Have it on paper?',
+      hint: 'Take a photo of the cookbook page or pick a screenshot, and the app reads it into the form below.',
+      camera: 'Take photo',
+      library: 'Pick photo',
+      reading: 'Reading the photo…',
+      read: (ingredients, steps) =>
+        `Filled in ${plural(ingredients, 'ingredient', 'ingredients')} and ${plural(steps, 'step', 'steps')}. The reading can be wrong, so check before saving.`,
+      nothing: 'No text found in the photo. Try a sharper, straighter shot.',
+      failed: "Couldn't read this photo. Try another one.",
+      cameraDenied: 'Camera access is needed to take a photo. Allow it in the phone settings.',
+    },
     editor: {
       newTitle: 'New recipe',
       editTitle: 'Edit recipe',
@@ -315,6 +331,12 @@ export const en: Messages = {
         'This page has no recipe data the app can read. You can add it yourself in the Recipes tab.',
       mealDb: (status) => `TheMealDB returned error ${status}`,
     },
+  },
+  share: {
+    button: 'Share',
+    heading: (n) => `🛒 Shopping – ${plural(n, 'item', 'items')}`,
+    copied: 'List copied. Paste it into a chat to send it.',
+    failed: "Couldn't share the list. Try again.",
   },
   scan: {
     button: 'Scan',
