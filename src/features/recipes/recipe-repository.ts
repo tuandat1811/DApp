@@ -19,7 +19,8 @@ const RECIPE_TABLES = [
 // ---------- list ----------
 
 async function loadRecipeSummaries() {
-  return getDb()
+  const db = getDb();
+  const rows = await db
     .select({
       id: recipes.id,
       title: recipes.title,
@@ -36,15 +37,30 @@ async function loadRecipeSummaries() {
       ingredientCount: sql<number>`(
         select count(distinct ri.ingredient_id) from recipe_ingredients ri
         where ri.recipe_id = "recipes"."id" and ri.optional = 0)`,
-      /** Required ingredients that are currently in the fridge, freezer or pantry. */
-      haveCount: sql<number>`(
-        select count(distinct ri.ingredient_id) from recipe_ingredients ri
-        where ri.recipe_id = "recipes"."id" and ri.optional = 0
-          and exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id))`,
     })
     .from(recipes)
     .orderBy(desc(recipes.favorite), desc(recipes.updatedAt));
+
+  // Each recipe's required ingredients, so the list can apply the ticks made on the recipe.
+  const lines = await db
+    .selectDistinct({
+      recipeId: recipeIngredients.recipeId,
+      ingredientId: recipeIngredients.ingredientId,
+      inPantry: sql<number>`exists (
+        select 1 from pantry_items p where p.ingredient_id = "recipe_ingredients"."ingredient_id")`,
+    })
+    .from(recipeIngredients)
+    .where(eq(recipeIngredients.optional, false));
+  const required = new Map<number, RequiredIngredient[]>();
+  for (const l of lines) {
+    const list = required.get(l.recipeId) ?? [];
+    list.push({ ingredientId: l.ingredientId, inPantry: Boolean(l.inPantry) });
+    required.set(l.recipeId, list);
+  }
+  return rows.map((r) => ({ ...r, required: required.get(r.id) ?? [] }));
 }
+
+export type RequiredIngredient = { ingredientId: number; inPantry: boolean };
 
 export type RecipeSummary = Awaited<ReturnType<typeof loadRecipeSummaries>>[number];
 

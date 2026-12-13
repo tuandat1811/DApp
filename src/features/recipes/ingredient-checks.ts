@@ -44,6 +44,23 @@ export function useIngredientChecks(recipeId: ListKey): Checks {
   return useChecks((all) => all[recipeId]) ?? EMPTY;
 }
 
+/** Ticks of several lists at once (e.g. the recipe list), keyed by list. */
+export function useAllIngredientChecks(recipeIds: ListKey[]): Record<string, Checks> {
+  const key = recipeIds.join(',');
+  useEffect(() => {
+    for (const id of key ? key.split(',') : []) load(/^\d+$/.test(id) ? Number(id) : id);
+  }, [key]);
+  return useChecks((all) => all);
+}
+
+/**
+ * How many of these ingredients are still missing: a tick set by hand wins, otherwise an
+ * ingredient counts as there when it is in the fridge.
+ */
+export function countMissing(required: { ingredientId: number; inPantry: boolean }[], checks: Checks = EMPTY) {
+  return required.filter((i) => !(checks[i.ingredientId] ?? i.inPantry)).length;
+}
+
 export function setIngredientChecked(recipeId: ListKey, ingredient: number | string, checked: boolean) {
   save(recipeId, { ...useChecks.getState()[recipeId], [ingredient]: checked });
 }

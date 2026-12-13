@@ -9,6 +9,7 @@ import { TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { countMissing, useAllIngredientChecks } from '@/features/recipes/ingredient-checks';
 import { useRecipeSummaries, type RecipeSummary } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
@@ -17,14 +18,16 @@ import { foldText } from '@/lib/text';
 
 type Filter = 'all' | 'favorite' | 'ready';
 
-/** Every required ingredient is in the fridge (and the recipe lists some). */
-const isReady = (r: RecipeSummary) => r.ingredientCount > 0 && r.haveCount === r.ingredientCount;
-
 export default function RecipesScreen() {
   const t = useT();
   const { data: all } = useRecipeSummaries();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const checks = useAllIngredientChecks(all.map((r) => r.id));
+  /** Required ingredients still missing: ticked on the recipe, or else in the fridge. */
+  const missingOf = (r: RecipeSummary) => countMissing(r.required, checks[r.id]);
+  /** Every required ingredient is there (and the recipe lists some). */
+  const isReady = (r: RecipeSummary) => r.ingredientCount > 0 && missingOf(r) === 0;
 
   const q = foldText(query);
   const visible = all.filter((r) => {
@@ -70,7 +73,8 @@ export default function RecipesScreen() {
         <FlatList
           data={visible}
           keyExtractor={(r) => String(r.id)}
-          renderItem={({ item }) => <RecipeCard recipe={item} />}
+          renderItem={({ item }) => <RecipeCard recipe={item} missing={missingOf(item)} />}
+          extraData={checks}
           contentContainerStyle={styles.list}
           style={styles.flex}
           keyboardShouldPersistTaps="handled"
@@ -87,7 +91,7 @@ export default function RecipesScreen() {
   );
 }
 
-function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
+function RecipeCard({ recipe, missing }: { recipe: RecipeSummary; missing: number }) {
   const theme = useTheme();
   const t = useT();
   const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
@@ -96,8 +100,7 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
     minutes > 0 ? formatMinutes(minutes) : '',
   ].filter(Boolean);
 
-  const ready = isReady(recipe);
-  const missing = recipe.ingredientCount - recipe.haveCount;
+  const ready = recipe.ingredientCount > 0 && missing === 0;
 
   return (
     <Pressable
