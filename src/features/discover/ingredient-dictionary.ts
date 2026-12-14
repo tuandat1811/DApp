@@ -52,6 +52,61 @@ const PAIRS: { vi: string[]; en: string[]; /** English name for display when not
   { vi: ['dầu ô liu'], en: ['Olive Oil'] },
   { vi: ['nước cốt dừa'], en: ['Coconut Milk'] },
   { vi: ['rau mùi', 'ngò'], en: ['Coriander', 'Cilantro'] },
+  // Meat and seafood
+  { vi: ['thịt vịt', 'vịt'], en: ['Duck', 'Duck Legs'] },
+  { vi: ['thịt cừu', 'cừu'], en: ['Lamb', 'Lamb Mince'] },
+  { vi: ['xúc xích'], en: ['Sausages'] },
+  { vi: ['giăm bông', 'thịt nguội'], en: ['Ham'] },
+  { vi: ['cá thu'], en: ['Mackerel'] },
+  { vi: ['cá tuyết'], en: ['Cod'] },
+  { vi: ['cá mòi'], en: ['Sardines'] },
+  { vi: ['cá trắng', 'phi lê cá'], en: ['White Fish', 'White Fish Fillets'] },
+  { vi: ['nghêu', 'ngao'], en: ['Clams'] },
+  { vi: ['vẹm', 'chem chép'], en: ['Mussels'] },
+  { vi: ['hàu'], en: ['Oysters'] },
+  // Vegetables and herbs
+  { vi: ['quả bơ', 'trái bơ'], en: ['Avocado'] },
+  { vi: ['bí đỏ', 'bí ngô'], en: ['Pumpkin', 'Butternut Squash'] },
+  { vi: ['bí ngòi', 'bí xanh'], en: ['Zucchini', 'Courgettes'] },
+  { vi: ['cà tím'], en: ['Aubergine', 'Egg Plants'] },
+  { vi: ['khoai lang'], en: ['Sweet Potatoes'] },
+  { vi: ['xà lách', 'rau xà lách', 'rau diếp'], en: ['Lettuce'] },
+  { vi: ['đậu que', 'đậu cô ve'], en: ['Green Beans'] },
+  { vi: ['đậu hà lan'], en: ['Peas', 'Frozen Peas'] },
+  { vi: ['ngô', 'bắp', 'bắp ngô'], en: ['Sweetcorn'] },
+  { vi: ['cần tây'], en: ['Celery'] },
+  { vi: ['tỏi tây', 'boa rô'], en: ['Leek'] },
+  { vi: ['hành tím', 'hành khô'], en: ['Shallots'] },
+  { vi: ['cải xoăn'], en: ['Kale'] },
+  { vi: ['cải làn'], en: ['Chinese Broccoli'] },
+  { vi: ['nấm hương', 'nấm đông cô'], en: ['Shiitake Mushrooms'] },
+  { vi: ['húng quế', 'rau quế'], en: ['Basil', 'Basil Leaves'] },
+  { vi: ['bạc hà', 'rau bạc hà'], en: ['Mint'] },
+  { vi: ['nghệ'], en: ['Turmeric'] },
+  { vi: ['quế'], en: ['Cinnamon', 'Cinnamon Stick'] },
+  { vi: ['hoa hồi', 'hồi'], en: ['Star Anise'] },
+  // Fruit
+  { vi: ['táo'], en: ['Apples', 'Apple'], display: 'Apples' },
+  { vi: ['chuối'], en: ['Banana'] },
+  { vi: ['cam'], en: ['Orange'] },
+  { vi: ['lê'], en: ['Pears'] },
+  { vi: ['dâu tây', 'dâu'], en: ['Strawberries'] },
+  { vi: ['việt quất'], en: ['Blueberries'] },
+  // Pantry
+  { vi: ['bún', 'bánh phở', 'phở'], en: ['Rice Noodles', 'Rice Vermicelli', 'Rice Stick Noodles'] },
+  { vi: ['bánh mì'], en: ['Bread'] },
+  { vi: ['sữa chua'], en: ['Yogurt', 'Greek Yogurt'] },
+  { vi: ['kem tươi', 'kem béo'], en: ['Cream', 'Double Cream', 'Heavy Cream'] },
+  { vi: ['sữa đặc'], en: ['Condensed Milk'] },
+  { vi: ['mật ong'], en: ['Honey'] },
+  { vi: ['giấm', 'dấm'], en: ['Vinegar', 'White Vinegar', 'Rice Vinegar'] },
+  { vi: ['đậu phộng', 'lạc'], en: ['Peanuts'] },
+  { vi: ['hạt điều'], en: ['Cashew Nuts', 'Cashews'] },
+  { vi: ['hạnh nhân'], en: ['Almonds', 'Flaked Almonds'] },
+  { vi: ['yến mạch'], en: ['Oats', 'Rolled Oats'] },
+  { vi: ['đậu gà'], en: ['Chickpeas'] },
+  { vi: ['sô cô la', 'socola'], en: ['Dark Chocolate', 'Milk Chocolate'], display: 'Chocolate' },
+  { vi: ['tương ớt'], en: ['Sriracha', 'Hotsauce'], display: 'Chilli sauce' },
 ];
 
 type Pair = (typeof PAIRS)[number];
@@ -82,9 +137,17 @@ function lookupVi(name: string): Pair | undefined {
   return byVi.get(viKey(name)) ?? byViFolded.get(foldText(name)) ?? undefined;
 }
 
-/** "Trứng gà" → "Egg" (TheMealDB's name), or null when unknown. */
-export function toMealDbIngredient(vietnameseName: string): string | null {
-  return lookupVi(vietnameseName)?.en[0] ?? null;
+/**
+ * TheMealDB's name for a stored ingredient: "Trứng gà" → "Egg", "eggs" → "Egg". A name typed in
+ * English that the list does not know is passed on as TheMealDB writes names ("avocado" →
+ * "Avocado"). Null for a Vietnamese name the list does not know: TheMealDB has no such name.
+ */
+export function toMealDbIngredient(name: string): string | null {
+  const pair = lookupVi(name) ?? lookupEn(name);
+  if (pair) return pair.en[0];
+  const english = name.normalize('NFC').trim();
+  if (!/^[a-z][a-z '-]*$/i.test(english)) return null;
+  return english.toLowerCase().replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
 }
 
 /** "trứng gà" → "Eggs", for showing a Vietnamese name in English; null when unknown. */
