@@ -67,7 +67,7 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 ## Ghi chú kỹ thuật
 
 - **Nguyên liệu chuẩn hoá**: tủ lạnh, công thức và danh sách đi chợ cùng trỏ về bảng `ingredients` (có `aliases`), để so khớp "đồ đang có" với công thức.
-- **Web**: SQLite trên web cần `SharedArrayBuffer`, nên trang phải gửi header COOP/COEP. Header được đặt trong plugin `expo-router` ở `app.json`, nên `web.output` phải là `static` (chế độ `single` không gửi các header này). Cũng vì vậy mà database được mở bất đồng bộ (`openDb()`) thay vì lúc import.
+- **Web**: Drizzle chạy trên API bất đồng bộ của expo-sqlite (driver `sqlite-proxy`, xem `src/db/client.ts`), trên cả điện thoại. Lệnh SQLite đồng bộ trên web cần `SharedArrayBuffer`, mà iPhone không cho dùng (nhất là khi app được thêm vào màn hình chính), nên **đừng dùng** `drizzle-orm/expo-sqlite`, các hàm `...Sync` của expo-sqlite, hay `.run()`/`.get()` không `await`. Transaction viết dạng `await db.transaction(async (tx) => { await ... })`.
 
 - **Dữ liệu tự cập nhật**: màn hình nào cần dữ liệu từ nhiều bảng (ví dụ công thức + tủ lạnh) thì dùng `useDbQuery` (`src/db/use-db-query.ts`). `useLiveQuery` của Drizzle chỉ theo dõi bảng chính của câu truy vấn, nên không đủ cho trường hợp này.
 - **Đường dẫn `/recipes`**: bộ sinh typed routes của SDK này ghi trang danh sách là `/recipes/index`, nhưng đường dẫn đúng khi chạy là `/recipes`. Đường dẫn đúng được khai báo một lần trong `src/features/recipes/routes.ts` (tương tự `/discover` trong `src/features/discover/routes.ts`). Khi mở một công thức từ tab khác thì dùng `router.push(..., { withAnchor: true })`, để nút quay lại về danh sách công thức.
@@ -108,6 +108,20 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 - **Nhập từ link**: đọc dữ liệu công thức schema.org (JSON-LD) mà hầu hết trang ẩm thực nhúng sẵn. App tải trang trực tiếp trước. Nếu trang chặn (ví dụ Cloudflare trả 403, như Budget Bytes), app mở trang trong **trình duyệt trong app** (`react-native-webview`, màn hình `src/app/discover/import.tsx`): trang tải như trình duyệt thường, bạn tự qua bước xác minh nếu có, rồi app đọc công thức từ trang đang mở. **Chỉ chạy trên app điện thoại**: bản web bị trình duyệt chặn (CORS).
 - Khi nhập, giá tiền trong ngoặc ("$0.99") bị bỏ, đơn vị đứng sau tên ("3 garlic cloves") được tách ra, và tên tiếng Anh được đổi sang tiếng Việt nếu từ điển biết ("medium yellow onion" → hành tây).
 - Món đã lưu từ TheMealDB được nhận ra qua `external_id`, nên không bị lưu hai lần.
+
+## Đồng bộ (Supabase) và bản web cho iPhone
+
+Mỗi máy vẫn lưu dữ liệu trong SQLite và chạy được khi mất mạng. Khi đăng nhập (Cài đặt → Đồng bộ), các máy dùng chung dữ liệu qua Supabase: trigger SQLite ghi lại mọi thay đổi vào `sync_changes`, rồi `src/features/sync` gửi lên và kéo về các dòng đổi sau lần trước (theo `rev`). Các dòng khớp nhau bằng `uid`; khi hai máy cùng sửa một dòng, bản gửi sau cùng thắng. Ảnh chụp từ máy không được đồng bộ.
+
+Cài một lần:
+
+1. Tạo dự án Supabase, mở **SQL Editor** và chạy `supabase/migrations/20261211000000_sync.sql`.
+2. Chép `.env.example` thành `.env.local`, điền URL và publishable key của dự án. Với bản build EAS, đặt hai biến này trong EAS (`npx eas-cli@latest env:create`).
+3. Trong Supabase → Authentication → URL Configuration, đặt **Site URL** là địa chỉ bản web, để link xác nhận email mở đúng chỗ.
+
+Đổi danh sách bảng hoặc cột cần đồng bộ: sửa `src/features/sync/tables.ts`, rồi viết migration mới. `node scripts/generate-sync-sql.mjs` sinh lại SQL từ danh sách đó; đừng sửa migration 0005 đã phát hành.
+
+Bản web là PWA: `npx expo export -p web` rồi `npx eas-cli@latest deploy` (EAS Hosting). Trên iPhone, mở link bằng Safari → Chia sẻ → **Thêm vào Màn hình chính**.
 
 ## Kiểm tra
 

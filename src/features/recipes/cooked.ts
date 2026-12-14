@@ -118,19 +118,18 @@ export async function applyDeductions(plans: DeductionPlan[]): Promise<number> {
   const active = plans.filter((p) => p.action !== 'keep');
   if (active.length === 0) return 0;
   const stored = await storedByIngredient(active.map((p) => p.ingredientId));
-  // Synchronous driver: the transaction body uses .run().
-  getDb().transaction((db) => applyAll(db, active, stored));
+  await getDb().transaction((db) => applyAll(db, active, stored));
   return active.length;
 }
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
 
-function applyAll(db: Tx, active: DeductionPlan[], stored: Map<number, StoredItem[]>) {
+async function applyAll(db: Tx, active: DeductionPlan[], stored: Map<number, StoredItem[]>) {
   for (const plan of active) {
     const items = stored.get(plan.ingredientId) ?? [];
     if (plan.action === 'all' || plan.quantity == null) {
       if (items.length > 0) {
-        db.delete(pantryItems).where(inArray(pantryItems.id, items.map((i) => i.id))).run();
+        await db.delete(pantryItems).where(inArray(pantryItems.id, items.map((i) => i.id)));
       }
       continue;
     }
@@ -146,9 +145,9 @@ function applyAll(db: Tx, active: DeductionPlan[], stored: Map<number, StoredIte
       need = tidy(need - take);
       const left = tidy(item.quantity - (convert(take, plan.unit, item.unit) ?? 0));
       if (left <= 0) {
-        db.delete(pantryItems).where(eq(pantryItems.id, item.id)).run();
+        await db.delete(pantryItems).where(eq(pantryItems.id, item.id));
       } else {
-        db.update(pantryItems).set({ quantity: left }).where(eq(pantryItems.id, item.id)).run();
+        await db.update(pantryItems).set({ quantity: left }).where(eq(pantryItems.id, item.id));
       }
     }
   }

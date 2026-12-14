@@ -29,6 +29,20 @@
       "when": 1796617252201,
       "tag": "0003_ambiguous_havok",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796967824529,
+      "tag": "0004_sync_uid",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796967826195,
+      "tag": "0005_sync_triggers",
+      "breakpoints": true
     }
   ]
 }

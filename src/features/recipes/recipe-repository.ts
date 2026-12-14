@@ -188,24 +188,23 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
     updatedAt: new Date(),
   };
 
-  // The database driver is synchronous, so the transaction body is too (.run() / .get()).
-  return db.transaction((tx) => {
+  return db.transaction(async (tx) => {
     let recipeId: number;
     if (id == null) {
-      recipeId = tx
+      const [created] = await tx
         .insert(recipes)
         .values({ ...values, ...input.origin })
-        .returning({ id: recipes.id })
-        .get().id;
+        .returning({ id: recipes.id });
+      recipeId = created.id;
     } else {
       recipeId = id;
-      tx.update(recipes).set(values).where(eq(recipes.id, id)).run();
-      tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).run();
-      tx.delete(recipeSteps).where(eq(recipeSteps.recipeId, id)).run();
+      await tx.update(recipes).set(values).where(eq(recipes.id, id));
+      await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id));
+      await tx.delete(recipeSteps).where(eq(recipeSteps.recipeId, id));
     }
 
     if (input.ingredients.length > 0) {
-      tx.insert(recipeIngredients)
+      await tx.insert(recipeIngredients)
         .values(
           input.ingredients.map((item, i) => ({
             recipeId,
@@ -220,7 +219,7 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
         .run();
     }
     if (input.steps.length > 0) {
-      tx.insert(recipeSteps)
+      await tx.insert(recipeSteps)
         .values(input.steps.map((text, i) => ({ recipeId, sortOrder: i, text: text.trim() })))
         .run();
     }

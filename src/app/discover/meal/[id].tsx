@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RemoteImage } from '@/components/remote-image';
 import { SceneHeader } from '@/components/scene-header';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
@@ -122,7 +122,7 @@ function MealBody({ meal }: { meal: MealDetail }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {meal.thumb ? (
-        <Image
+        <RemoteImage
           source={meal.thumb}
           style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
           contentFit="cover"

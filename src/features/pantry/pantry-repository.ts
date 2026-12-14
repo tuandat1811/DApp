@@ -1,5 +1,5 @@
 import { asc, eq, sql } from 'drizzle-orm';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { useLiveQuery } from '@/db/use-live-query';
 
 import { getDb } from '@/db/client';
 import { ingredients, pantryItems, type StorageLocation } from '@/db/schema';

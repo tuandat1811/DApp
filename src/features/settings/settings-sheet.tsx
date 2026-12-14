@@ -14,6 +14,7 @@ import {
   type Backup,
 } from '@/features/backup/backup';
 import { pickBackupFile, saveBackupFile } from '@/features/backup/backup-file';
+import { SyncSection } from '@/features/sync/sync-section';
 import { useTheme } from '@/hooks/use-theme';
 import {
   setLanguagePreference,
@@ -39,6 +40,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
+            <SyncSection />
             <LanguageSection />
             <BackupSection />
           </ScrollView>

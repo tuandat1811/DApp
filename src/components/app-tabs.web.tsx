@@ -7,6 +7,7 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { DISCOVER_HOME } from '@/features/discover/routes';
@@ -73,8 +74,16 @@ export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTrigg
 export function CustomTabList(props: TabListProps) {
   // Phones: no brand, tabs spread evenly. Wider screens: brand on the left.
   const wide = useWindowDimensions().width >= 600;
+  // Installed on an iPhone, the page reaches under the home bar: keep the tabs above it.
+  const bottom = useSafeAreaInsets().bottom;
   return (
-    <View {...props} style={[styles.tabListContainer, !wide && styles.tabListNarrow]}>
+    <View
+      {...props}
+      style={[
+        styles.tabListContainer,
+        !wide && styles.tabListNarrow,
+        bottom > 0 && { paddingBottom: (wide ? Spacing.three : Spacing.two) + bottom },
+      ]}>
       <ThemedView
         type="backgroundElement"
         style={[styles.innerContainer, !wide && styles.innerNarrow]}>

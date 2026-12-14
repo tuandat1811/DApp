@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 
-import { getDb } from '@/db/client';
+import { allRows } from '@/db/client';
 import { useDbQuery } from '@/db/use-db-query';
 import { SOON_DAYS } from '@/features/pantry/expiry';
 import { addDays, todayKey, type DateKey } from '@/lib/date';
@@ -29,11 +29,10 @@ export type PantryIngredient = {
 };
 
 async function loadSuggestions(today: DateKey) {
-  const db = getDb();
   const soon = addDays(today, SOON_DAYS);
 
   // One row per (recipe, ingredient), so an ingredient listed twice counts once.
-  const rows = await db.all<{ id: number; title: string; total: number; have: number; expiring: number }>(sql`
+  const rows = await allRows<{ id: number; title: string; total: number; have: number; expiring: number }>(sql`
     select r.id, r.title,
       count(*) as total,
       sum(exists (select 1 from pantry_items p where p.ingredient_id = ri.ingredient_id)) as have,
@@ -62,7 +61,7 @@ async function loadSuggestions(today: DateKey) {
     );
 
   // What is in storage, soonest expiry first; expired items are left out.
-  const stored = await db.all<{ name: string; expires: string | null }>(sql`
+  const stored = await allRows<{ name: string; expires: string | null }>(sql`
     select i.name, min(p.expires_at) as expires
     from pantry_items p join ingredients i on i.id = p.ingredient_id
     where p.expires_at is null or p.expires_at >= ${today}
@@ -94,7 +93,7 @@ export function useSuggestions(today: DateKey = todayKey()) {
 export function useStoredIngredientNames() {
   return useDbQuery(
     async () => {
-      const rows = await getDb().all<{ name: string; aliases: string | null }>(sql`
+      const rows = await allRows<{ name: string; aliases: string | null }>(sql`
         select i.name, i.aliases from ingredients i
         where exists (select 1 from pantry_items p where p.ingredient_id = i.id)`);
       const names = new Set<string>();

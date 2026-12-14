@@ -1,0 +1,17 @@
+{
+  "name": "DApp",
+  "short_name": "DApp",
+  "description": "Việc cần làm, tủ lạnh, đi chợ và công thức nấu ăn.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF2E8",
+  "theme_color": "#FBF2E8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

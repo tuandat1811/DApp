@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RemoteImage } from '@/components/remote-image';
 import { SceneHeader } from '@/components/scene-header';
 import { Chip } from '@/components/chip';
 import { Divider } from '@/components/divider';
@@ -219,7 +219,7 @@ function MealCard({ meal }: { meal: MealSummary }) {
         { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
-      <Image
+      <RemoteImage
         source={meal.thumb ? `${meal.thumb}/medium` : undefined}
         style={[styles.mealImage, { backgroundColor: theme.backgroundSelected }]}
         contentFit="cover"

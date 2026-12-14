@@ -1,5 +1,5 @@
 import { and, asc, eq, lt, or } from 'drizzle-orm';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { useLiveQuery } from '@/db/use-live-query';
 
 import { getDb } from '@/db/client';
 import { todos, type Repeat, type Todo } from '@/db/schema';

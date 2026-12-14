@@ -2,6 +2,11 @@ import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const id = () => integer('id').primaryKey({ autoIncrement: true });
+/**
+ * The row's id on every device and in Supabase. Local `id`s differ from device to device, so
+ * sync matches rows by this. A trigger fills it in when a row is inserted without one.
+ */
+const uid = () => text('uid');
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
@@ -16,6 +21,7 @@ export const ingredients = sqliteTable(
   'ingredients',
   {
     id: id(),
+    uid: uid(),
     /** Canonical name, stored lowercase, e.g. "trứng gà". */
     name: text('name').notNull(),
     /** Other names this ingredient goes by, e.g. ["trứng", "egg"]. */
@@ -36,6 +42,7 @@ export const todos = sqliteTable(
   'todos',
   {
     id: id(),
+    uid: uid(),
     title: text('title').notNull(),
     note: text('note'),
     dueDate: text('due_date').notNull(),
@@ -65,6 +72,7 @@ export const pantryItems = sqliteTable(
   'pantry_items',
   {
     id: id(),
+    uid: uid(),
     ingredientId: integer('ingredient_id')
       .notNull()
       .references(() => ingredients.id, { onDelete: 'cascade' }),
@@ -89,6 +97,7 @@ export const recipes = sqliteTable(
   'recipes',
   {
     id: id(),
+    uid: uid(),
     title: text('title').notNull(),
     description: text('description'),
     servings: integer('servings'),
@@ -113,6 +122,7 @@ export const recipeIngredients = sqliteTable(
   'recipe_ingredients',
   {
     id: id(),
+    uid: uid(),
     recipeId: integer('recipe_id')
       .notNull()
       .references(() => recipes.id, { onDelete: 'cascade' }),
@@ -136,6 +146,7 @@ export const recipeSteps = sqliteTable(
   'recipe_steps',
   {
     id: id(),
+    uid: uid(),
     recipeId: integer('recipe_id')
       .notNull()
       .references(() => recipes.id, { onDelete: 'cascade' }),
@@ -150,6 +161,7 @@ export const recipeSteps = sqliteTable(
 /** Shopping list; items can come from a recipe's missing ingredients or be typed in. */
 export const shoppingItems = sqliteTable('shopping_items', {
   id: id(),
+  uid: uid(),
   ingredientId: integer('ingredient_id').references(() => ingredients.id, {
     onDelete: 'set null',
   }),
@@ -169,6 +181,7 @@ export const productCodes = sqliteTable(
   'product_codes',
   {
     id: id(),
+    uid: uid(),
     /** EAN/UPC digits as scanned. */
     code: text('code').notNull(),
     /** The product's own name, e.g. "Sữa tươi Vinamilk 1L". */

@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RemoteImage } from '@/components/remote-image';
 import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Divider } from '@/components/divider';
 import { ThemedText } from '@/components/themed-text';
@@ -97,7 +97,7 @@ function RecipeBody({ recipe: original }: { recipe: RecipeDetail }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {recipe.imageUri ? (
-        <Image
+        <RemoteImage
           source={recipe.imageUri}
           style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
           contentFit="cover"

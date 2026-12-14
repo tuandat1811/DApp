@@ -1,6 +1,6 @@
 import { isNotNull, sql } from 'drizzle-orm';
 
-import { getDb } from '@/db/client';
+import { allRows, getDb } from '@/db/client';
 import { todos } from '@/db/schema';
 import { clearAllIngredientChecks } from '@/features/recipes/ingredient-checks';
 import { cancelAlarm, clearAlarm } from '@/features/timers/alarm';
@@ -79,10 +79,9 @@ function linkedRow(name: Table, row: Row, ids: Record<Table, Set<unknown>>): Row
 
 /** Everything the app stores, as the rows are in the database (dates as numbers, lists as JSON text). */
 export async function createBackup(): Promise<string> {
-  const db = getDb();
   const tables = {} as Record<Table, Row[]>;
   for (const name of TABLES) {
-    tables[name] = await db.all<Row>(sql`select * from ${table(name)}`);
+    tables[name] = await allRows<Row>(sql`select * from ${table(name)}`);
   }
   const backup: Backup = {
     app: 'dapp',
@@ -138,7 +137,7 @@ export async function restoreBackup(backup: Backup) {
 
   const columns = {} as Record<Table, Set<string>>;
   for (const name of TABLES) {
-    const info = await db.all<{ name: string }>(sql`pragma table_info(${table(name)})`);
+    const info = await allRows<{ name: string }>(sql`pragma table_info(${table(name)})`);
     columns[name] = new Set(info.map((c) => c.name));
   }
 
@@ -156,8 +155,8 @@ export async function restoreBackup(backup: Backup) {
   for (const name of TABLES) ids[name] = new Set(backup.tables[name].map((r) => r.id));
 
   try {
-    db.transaction((tx) => {
-      for (const name of [...TABLES].reverse()) tx.run(sql`delete from ${table(name)}`);
+    await db.transaction(async (tx) => {
+      for (const name of [...TABLES].reverse()) await tx.run(sql`delete from ${table(name)}`);
       for (const name of TABLES) {
         for (const saved of backup.tables[name]) {
           const row = linkedRow(name, saved, ids);
@@ -170,7 +169,7 @@ export async function restoreBackup(backup: Backup) {
             if (name === 'todos' && k === 'alarm_id') return null;
             return v === undefined || (typeof v === 'object' && v !== null) ? JSON.stringify(v) : v;
           });
-          tx.run(
+          await tx.run(
             sql`insert into ${table(name)} (${sql.join(
               keys.map((k) => sql.identifier(k)),
               sql`, `,

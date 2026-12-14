@@ -6,7 +6,7 @@ import {
   Nunito_700Bold,
 } from '@expo-google-fonts/nunito';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+
 import { useFonts } from 'expo-font';
 import { useLocales } from 'expo-localization';
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme } from 'expo-router';
@@ -18,14 +18,16 @@ import AppTabs from '@/components/app-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors, Spacing } from '@/constants/theme';
-import { openDb, type Database } from '@/db/client';
+import { getRawDb, openDb, type Database } from '@/db/client';
 // The app's hook, not React Native's: on web it waits for hydration like every screen does.
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import migrations from '@/db/migrations/migrations';
+import { useMigrations } from '@/db/use-migrations';
 import { setUpAlarms } from '@/features/timers/alarm';
 import { TimerAlarm } from '@/features/timers/timer-alarm';
 import { loadTimers } from '@/features/timers/timer-store';
 import { ReminderWatcher } from '@/features/todos/reminder-watcher';
+import { SyncManager } from '@/features/sync/sync-manager';
 import { WidgetSync } from '@/features/widgets/widget-sync';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
 import { lockPhonesToPortrait } from '@/lib/orientation';
@@ -92,6 +94,9 @@ function MigratedApp({ db }: { db: Database }) {
 
   useEffect(() => {
     if (success || error) SplashScreen.hideAsync();
+    // On the web the setting from openDb() is found off by now; without it, deleting a recipe
+    // would leave its ingredient lines behind (and sync would not hear of them).
+    if (success) getRawDb().execAsync('PRAGMA foreign_keys = ON;').catch(() => {});
   }, [success, error]);
 
   if (error) return <StartupError error={error} />;
@@ -108,6 +113,7 @@ function MigratedApp({ db }: { db: Database }) {
         <TimerAlarm />
         <ReminderWatcher />
         <WidgetSync />
+        <SyncManager />
       </ThemeProvider>
     </QueryClientProvider>
   );

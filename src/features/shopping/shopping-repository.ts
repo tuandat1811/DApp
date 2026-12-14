@@ -127,8 +127,8 @@ export async function putCheckedAway(location: StorageLocation = 'fridge'): Prom
     ingredientIds.push(item.ingredientId ?? (await findOrCreateIngredient(item.name, item.unit)));
   }
   // All or nothing: an item never ends up both in the fridge and still on the list.
-  db.transaction((tx) => {
-    tx.insert(pantryItems)
+  await db.transaction(async (tx) => {
+    await tx.insert(pantryItems)
       .values(
         bought.map((item, i) => ({
           ingredientId: ingredientIds[i],
@@ -138,9 +138,12 @@ export async function putCheckedAway(location: StorageLocation = 'fridge'): Prom
         })),
       )
       .run();
-    tx.delete(shoppingItems)
-      .where(inArray(shoppingItems.id, bought.map((item) => item.id)))
-      .run();
+    await tx.delete(shoppingItems).where(
+      inArray(
+        shoppingItems.id,
+        bought.map((item) => item.id),
+      ),
+    );
   });
   return bought.length;
 }
