@@ -22,7 +22,8 @@ import {
   normalizeLink,
   PageBlockedError,
 } from '@/features/discover/import-from-link';
-import { useSuggestions, type CookableRecipe } from '@/features/discover/suggestions';
+import { useSuggestions, type RecipeNeeds } from '@/features/discover/suggestions';
+import { countMissing, useAllIngredientChecks } from '@/features/recipes/ingredient-checks';
 import { findImportedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/hooks/use-today';
@@ -51,9 +52,32 @@ export default function DiscoverScreen() {
 
 // ---------- your own recipes, by what is in the fridge ----------
 
-function OwnRecipes({ recipes }: { recipes: CookableRecipe[] }) {
+function OwnRecipes({ recipes: all }: { recipes: RecipeNeeds[] }) {
   const theme = useTheme();
   const t = useT();
+  // Counted as on the recipe itself: a tick set by hand wins, otherwise what the fridge has.
+  const checks = useAllIngredientChecks(all.map((r) => r.id));
+  const recipes = all
+    .map((r) => {
+      const recipeChecks = checks[r.id];
+      return {
+        id: r.id,
+        title: r.title,
+        total: r.required.length,
+        missing: countMissing(r.required, recipeChecks),
+        // Expiring food that is actually going into the dish (not ticked off as unwanted).
+        usesExpiring: r.expiring.filter((id) => recipeChecks?.[id] ?? true).length,
+      };
+    })
+    // Only recipes you can start on: at least one ingredient there.
+    .filter((r) => r.missing < r.total)
+    // Fewest missing first; among equals, the one that rescues more expiring food.
+    .sort(
+      (a, b) =>
+        a.missing - b.missing ||
+        b.usesExpiring - a.usesExpiring ||
+        a.missing / a.total - b.missing / b.total,
+    );
   const shown = recipes.slice(0, OWN_LIMIT);
 
   return (
