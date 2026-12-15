@@ -121,7 +121,7 @@ Cài một lần:
 
 Đổi danh sách bảng hoặc cột cần đồng bộ: sửa `src/features/sync/tables.ts`, rồi viết migration mới. `node scripts/generate-sync-sql.mjs` sinh lại SQL từ danh sách đó; đừng sửa migration 0005 đã phát hành.
 
-Bản web là PWA: `npx expo export -p web` rồi `npx eas-cli@latest deploy` (EAS Hosting). Trên iPhone, mở link bằng Safari → Chia sẻ → **Thêm vào Màn hình chính**.
+Bản web là PWA trên EAS Hosting (https://dapp.expo.app). Mỗi lần push lên `main`, EAS Workflows tự export và deploy lên production (`.eas/workflows/deploy-web.yml`, biến môi trường lấy từ environment `production` trên EAS); thêm `[eas skip]` vào commit message để bỏ qua. Deploy tay: `npx expo export -p web` rồi `npx eas-cli@latest deploy --prod`. Trên iPhone, mở link bằng Safari → Chia sẻ → **Thêm vào Màn hình chính**.
 
 ## Kiểm tra
 

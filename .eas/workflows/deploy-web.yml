@@ -1,0 +1,17 @@
+# Publishes the web app (the iPhone PWA) to https://dapp.expo.app on every push to main.
+# Runs on EAS Workflows; needs the GitHub repo linked at expo.dev → project → GitHub.
+# Env vars (Supabase URL and key) come from the EAS "production" environment.
+# Put [eas skip] in a commit message to push without deploying.
+name: Deploy web
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  deploy_web:
+    name: Deploy web to production
+    type: deploy
+    environment: production
+    params:
+      prod: true
