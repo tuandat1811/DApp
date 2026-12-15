@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
+import { RemoteImage } from '@/components/remote-image';
 import { Field, TextField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -12,6 +13,7 @@ import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { PhotoImport } from '@/features/recipes/photo-import';
 import type { RecipeDraft } from '@/features/recipes/recipe-from-text';
+import { pickRecipePhoto } from '@/features/recipes/recipe-photo';
 import { deleteRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
 import { useTheme } from '@/hooks/use-theme';
@@ -61,6 +63,8 @@ export default function RecipeEditorScreen() {
   const [cookMinutes, setCookMinutes] = useState('');
   const [items, setItems] = useState<IngredientDraft[]>(() => [newIngredient()]);
   const [steps, setSteps] = useState<StepDraft[]>(() => [newStep()]);
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -76,6 +80,7 @@ export default function RecipeEditorScreen() {
       }
       setTitle(r.title);
       setDescription(r.description ?? '');
+      setImageUri(r.imageUri);
       setServings(r.servings != null ? String(r.servings) : '');
       setPrepMinutes(r.prepMinutes != null ? String(r.prepMinutes) : '');
       setCookMinutes(r.cookMinutes != null ? String(r.cookMinutes) : '');
@@ -131,6 +136,7 @@ export default function RecipeEditorScreen() {
           optional: i.optional,
         })),
         steps: steps.map((s) => s.text).filter((t) => t.trim()),
+        imageUri,
       });
       if (recipeId == null) {
         router.replace({ pathname: '/recipes/[id]', params: { id: String(id) } });
@@ -139,6 +145,16 @@ export default function RecipeEditorScreen() {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const choosePhoto = async () => {
+    setPhotoError(false);
+    try {
+      const photo = await pickRecipePhoto();
+      if (photo) setImageUri(photo);
+    } catch {
+      setPhotoError(true);
     }
   };
 
@@ -207,6 +223,30 @@ export default function RecipeEditorScreen() {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}>
               {recipeId == null && <PhotoImport onRead={fillFromPhoto} />}
+
+              <Field label={e.photo}>
+                {imageUri ? (
+                  <View style={styles.photoBox}>
+                    <RemoteImage
+                      source={imageUri}
+                      style={[styles.photo, { backgroundColor: theme.backgroundSelected }]}
+                      contentFit="cover"
+                      accessibilityLabel={e.photo}
+                    />
+                    <View style={styles.row}>
+                      <Chip label={e.changePhoto} onPress={choosePhoto} />
+                      <Chip label={e.removePhoto} onPress={() => setImageUri(null)} />
+                    </View>
+                  </View>
+                ) : (
+                  <AddButton label={e.addPhoto} onPress={choosePhoto} />
+                )}
+                {photoError && (
+                  <ThemedText type="small" themeColor="danger">
+                    {e.photoFailed}
+                  </ThemedText>
+                )}
+              </Field>
 
               <Field label={e.name}>
                 <TextField value={title} onChangeText={setTitle} placeholder={e.namePlaceholder} autoFocus={recipeId == null} />
@@ -374,6 +414,14 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
     paddingBottom: Spacing.six,
+  },
+  photoBox: {
+    gap: Spacing.two,
+  },
+  photo: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: Radius.card,
   },
   numbers: {
     flexDirection: 'row',

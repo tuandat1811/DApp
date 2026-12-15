@@ -70,6 +70,8 @@ function RecipeBody({ recipe: original }: { recipe: RecipeDetail }) {
   ].filter(Boolean);
 
   const checks = useIngredientChecks(recipe.id);
+  // A picture that will not load leaves no empty box (until the recipe gets another one).
+  const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const hasManualChecks = Object.keys(checks).length > 0;
   /** Ticked by hand (bought), or else ticked because it is in the fridge. */
   const isChecked = (i: RecipeDetail['ingredients'][number]) => checks[i.ingredientId] ?? i.inPantry;
@@ -96,9 +98,10 @@ function RecipeBody({ recipe: original }: { recipe: RecipeDetail }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {recipe.imageUri ? (
+      {recipe.imageUri && recipe.imageUri !== brokenImage ? (
         <RemoteImage
           source={recipe.imageUri}
+          onError={() => setBrokenImage(recipe.imageUri)}
           style={[styles.image, { backgroundColor: theme.backgroundSelected }]}
           contentFit="cover"
           transition={150}

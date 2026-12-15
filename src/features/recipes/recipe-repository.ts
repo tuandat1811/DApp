@@ -133,6 +133,8 @@ export type RecipeInput = {
     optional: boolean;
   }[];
   steps: string[];
+  /** The header photo: a link or a data URI; null removes it. Left out: kept as it is. */
+  imageUri?: string | null;
   /** Where an imported recipe came from. Only stored when the recipe is created. */
   origin?: {
     source: RecipeSource;
@@ -186,6 +188,7 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
     prepMinutes: input.prepMinutes,
     cookMinutes: input.cookMinutes,
     updatedAt: new Date(),
+    ...(input.imageUri !== undefined && { imageUri: input.imageUri }),
   };
 
   return db.transaction(async (tx) => {
@@ -193,7 +196,7 @@ export async function saveRecipe(id: number | null, input: RecipeInput): Promise
     if (id == null) {
       const [created] = await tx
         .insert(recipes)
-        .values({ ...values, ...input.origin })
+        .values({ ...input.origin, ...values })
         .returning({ id: recipes.id });
       recipeId = created.id;
     } else {
