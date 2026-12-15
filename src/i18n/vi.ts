@@ -318,31 +318,16 @@ export const vi = {
     fromFridge: 'Nấu được từ tủ',
     dishCount: (n: number) => `${n} món`,
     noOwnMatches:
-      'Chưa có món nào trong sổ dùng đồ đang có trong tủ. Lưu thêm món từ gợi ý bên dưới.',
+      'Chưa có món nào trong sổ dùng đồ đang có trong tủ. Dán link công thức bên dưới để thêm món.',
     usesExpiring: (n: number) => `Dùng ${n} món sắp hết hạn`,
     missing: (missing: number, total: number) => `Thiếu ${missing}/${total}`,
-    online: 'Gợi ý trên mạng',
-    onlineSource: 'từ TheMealDB',
-    searchPlaceholder: 'Tìm theo tên món tiếng Anh, vd. curry',
-    onlineHint: 'Thêm đồ vào tủ lạnh (trứng, thịt gà, cà chua…) để có gợi ý, hoặc tìm theo tên món.',
-    onlineError: 'Không tải được gợi ý. Kiểm tra kết nối mạng rồi thử lại.',
-    noSearchResults: (text: string) => `Không có món nào tên "${text}". Thử từ khác bằng tiếng Anh.`,
-    noIngredientResults: (name: string) => `Chưa có món nào với ${name}.`,
-    searchResults: (n: number, text: string) => `${n} món cho "${text}"`,
-    ingredientResults: (n: number, name: string) => `${n} món có ${name}`,
-    showMore: (n: number) => `Xem thêm (còn ${n} món)`,
     importTitle: 'Nhập từ link',
     importIntro:
       'Dán link một trang công thức (Cookpad, Điện Máy Xanh, AllRecipes…). App đọc tên món, nguyên liệu và các bước rồi lưu vào sổ.',
     importButton: 'Nhập',
     importFailed: 'Không nhập được công thức.',
     meal: {
-      loadError: 'Không tải được món này. Kiểm tra kết nối mạng rồi thử lại.',
-      notFound: 'Không tìm thấy món này trên TheMealDB.',
-      alreadySaved: 'Đã có trong sổ · Mở công thức',
       save: 'Lưu vào sổ công thức',
-      /** Note beside the steps of a TheMealDB recipe, which are always in English. */
-      stepsLanguage: 'tiếng Anh' as string | undefined,
     },
     browser: {
       loading: 'Đang tải trang…',
@@ -355,12 +340,10 @@ export const vi = {
       invalidLink: 'Đường link không hợp lệ. Hãy dán cả "https://…".',
       httpOnly: 'Chỉ nhập được từ link bắt đầu bằng http:// hoặc https://.',
       httpStatus: (status: number) => `Trang trả về lỗi ${status}, có thể do trang chặn tải tự động.`,
-      webBlocked:
-        'Không tải được trang. Trên bản web, đa số trang web chặn việc tải từ trình duyệt. Hãy nhập trên app điện thoại.',
+      webBlocked: 'Trang này chặn việc tải tự động. Hãy thử nhập trên app điện thoại.',
       network: 'Không tải được trang. Kiểm tra kết nối mạng và đường link.',
       noRecipeData:
         'Trang này không có dữ liệu công thức mà app đọc được. Bạn có thể tự thêm ở tab Công thức.',
-      mealDb: (status: number) => `TheMealDB trả về lỗi ${status}`,
     },
   },
   share: {

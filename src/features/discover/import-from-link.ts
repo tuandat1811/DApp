@@ -41,6 +41,8 @@ export async function fetchRecipeFromLink(link: string): Promise<{ recipe: Impor
     throw new Error(t.httpOnly);
   }
 
+  if (Platform.OS === 'web') return fetchThroughServer(url);
+
   let html: string;
   try {
     const res = await fetch(url.toString(), { headers: { Accept: 'text/html' } });
@@ -50,10 +52,7 @@ export async function fetchRecipeFromLink(link: string): Promise<{ recipe: Impor
     html = await res.text();
   } catch (err) {
     if (err instanceof PageBlockedError) throw err;
-    throw new PageBlockedError(
-      Platform.OS === 'web' ? t.webBlocked : t.network,
-      url.toString(),
-    );
+    throw new PageBlockedError(t.network, url.toString());
   }
 
   const recipe = parseRecipePage(html);
@@ -61,6 +60,37 @@ export async function fetchRecipeFromLink(link: string): Promise<{ recipe: Impor
     throw new Error(t.noRecipeData);
   }
   return { recipe, url: url.toString() };
+}
+
+/**
+ * The web app: a browser may not read another site's page, so the app's own server
+ * (src/app/api/recipe+api.ts) downloads it and sends back the recipe.
+ */
+async function fetchThroughServer(url: URL): Promise<{ recipe: ImportedRecipe; url: string }> {
+  const t = getT().discover.errors;
+  let res: Response;
+  try {
+    res = await fetch(`/api/recipe?url=${encodeURIComponent(url.toString())}`);
+  } catch {
+    throw new Error(t.network);
+  }
+  const body = (await res.json().catch(() => null)) as
+    | { recipe: ImportedRecipe; url: string }
+    | { error: string; status?: number }
+    | null;
+  if (body && 'recipe' in body) return body;
+  switch (body?.error) {
+    case 'invalidLink':
+      throw new Error(t.invalidLink);
+    case 'httpOnly':
+      throw new Error(t.httpOnly);
+    case 'noRecipeData':
+      throw new Error(t.noRecipeData);
+    case 'blocked':
+      throw new PageBlockedError(t.webBlocked, url.toString());
+    default:
+      throw new Error(t.network);
+  }
 }
 
 export function importedToRecipeInput(recipe: ImportedRecipe, url: string): RecipeInput {

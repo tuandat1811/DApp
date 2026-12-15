@@ -137,19 +137,6 @@ function lookupVi(name: string): Pair | undefined {
   return byVi.get(viKey(name)) ?? byViFolded.get(foldText(name)) ?? undefined;
 }
 
-/**
- * TheMealDB's name for a stored ingredient: "Trứng gà" → "Egg", "eggs" → "Egg". A name typed in
- * English that the list does not know is passed on as TheMealDB writes names ("avocado" →
- * "Avocado"). Null for a Vietnamese name the list does not know: TheMealDB has no such name.
- */
-export function toMealDbIngredient(name: string): string | null {
-  const pair = lookupVi(name) ?? lookupEn(name);
-  if (pair) return pair.en[0];
-  const english = name.normalize('NFC').trim();
-  if (!/^[a-z][a-z '-]*$/i.test(english)) return null;
-  return english.toLowerCase().replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
-}
-
 /** "trứng gà" → "Eggs", for showing a Vietnamese name in English; null when unknown. */
 export function toEnglishIngredient(vietnameseName: string): string | null {
   const pair = lookupVi(vietnameseName);

@@ -314,30 +314,16 @@ export const en: Messages = {
     fromFridge: 'Cook from your fridge',
     dishCount: (n) => plural(n, 'recipe', 'recipes'),
     noOwnMatches:
-      'None of your recipes use what is in the fridge yet. Save more from the suggestions below.',
+      'None of your recipes use what is in the fridge yet. Paste a recipe link below to add more.',
     usesExpiring: (n) => `Uses ${n} expiring soon`,
     missing: (missing, total) => `Missing ${missing}/${total}`,
-    online: 'Online ideas',
-    onlineSource: 'from TheMealDB',
-    searchPlaceholder: 'Search by dish name, e.g. curry',
-    onlineHint: 'Add food to the fridge (eggs, chicken, tomatoes…) to get ideas, or search by dish name.',
-    onlineError: 'Could not load ideas. Check your connection and try again.',
-    noSearchResults: (text) => `No dishes called "${text}". Try another word.`,
-    noIngredientResults: (name) => `No dishes with ${name} yet.`,
-    searchResults: (n, text) => `${plural(n, 'dish', 'dishes')} for "${text}"`,
-    ingredientResults: (n, name) => `${plural(n, 'dish', 'dishes')} with ${name}`,
-    showMore: (n) => `Show more (${n} left)`,
     importTitle: 'Import from a link',
     importIntro:
       'Paste a link to a recipe page (AllRecipes, BBC Good Food, Cookpad…). The app reads the name, ingredients and steps and saves them.',
     importButton: 'Import',
     importFailed: 'Could not import the recipe.',
     meal: {
-      loadError: 'Could not load this dish. Check your connection and try again.',
-      notFound: 'This dish was not found on TheMealDB.',
-      alreadySaved: 'Already saved · Open recipe',
       save: 'Save to my recipes',
-      stepsLanguage: undefined,
     },
     browser: {
       loading: 'Loading the page…',
@@ -351,12 +337,10 @@ export const en: Messages = {
       invalidLink: 'That is not a valid link. Paste the whole address, starting with "https://".',
       httpOnly: 'Only links starting with http:// or https:// can be imported.',
       httpStatus: (status) => `The page returned error ${status}; the site may block automatic downloads.`,
-      webBlocked:
-        'Could not load the page. In the web version most sites block downloads from the browser. Import it in the phone app.',
+      webBlocked: 'This site blocks automatic downloads. Try importing it in the phone app.',
       network: 'Could not load the page. Check your connection and the link.',
       noRecipeData:
         'This page has no recipe data the app can read. You can add it yourself in the Recipes tab.',
-      mealDb: (status) => `TheMealDB returned error ${status}`,
     },
   },
   share: {
