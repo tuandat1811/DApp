@@ -92,14 +92,32 @@ export function recipeFromText(blocks: string[]): RecipeDraft {
     ingredientsAt >= 0 ? lines.slice(ingredientsAt + 1, stepsAt >= 0 ? stepsAt : undefined) : [];
   const stepLines = stepsAt >= 0 ? lines.slice(stepsAt + 1) : [];
 
-  const ingredients = ingredientLines
-    .map((l) => l.replace(BULLET, ''))
-    // A "4 người" line under the heading is the servings, not an ingredient.
-    .filter((l) => l && !/^\d{1,2}\s*(nguoi|phan|suat)\b/.test(fold(l)))
-    // "Hành tím, tỏi, ớt" with no amounts is several ingredients on one line.
-    .flatMap((l) => (/\d/.test(l) ? [l] : l.split(/\s*[,;]\s*/)))
-    .map(parseIngredientLine)
-    .filter((i) => i.name.trim().length > 0);
+  const ingredients = toIngredients(ingredientLines);
 
   return { title, servings, ingredients, steps: toSteps(stepLines), extra: extraHead.join('\n') };
+}
+
+/** Ingredient lines (bullets allowed) into ingredients; a servings line is skipped. */
+function toIngredients(lines: string[]): ParsedIngredient[] {
+  return (
+    lines
+      // "* 150g bơ", "- 2 quả trứng", "1) 200g thịt": the list marker is not part of the line.
+      .map((l) => l.replace(BULLET, '').replace(/^\d{1,2}[.)]\s+(?=\S)/, '').trim())
+      // A "4 người" line under the heading is the servings, not an ingredient.
+      .filter((l) => l && !/^\d{1,2}\s*(nguoi|phan|suat)\b/.test(fold(l)))
+      // "Hành tím, tỏi, ớt" with no amounts is several ingredients on one line.
+      .flatMap((l) => (/\d/.test(l) ? [l] : l.split(/\s*[,;]\s*/)))
+      .map(parseIngredientLine)
+      .filter((i) => i.name.trim().length > 0)
+  );
+}
+
+/**
+ * A pasted ingredient list, one per line, into ingredients:
+ *   "* 150g Bánh quy\n* 40ml Nước" → [{ quantity: 150, unit: "g", name: "Bánh quy" }, …]
+ * Empty lines, bullets and a "Nguyên liệu:" heading line are dropped.
+ */
+export function ingredientsFromText(text: string): ParsedIngredient[] {
+  const lines = toLines([text]).filter((l) => !INGREDIENT_HEADING.test(fold(l.replace(BULLET, ''))));
+  return toIngredients(lines);
 }

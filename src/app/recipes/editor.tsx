@@ -12,7 +12,8 @@ import { TopBar, TopBarButton } from '@/components/top-bar';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
 import { PhotoImport } from '@/features/recipes/photo-import';
-import type { RecipeDraft } from '@/features/recipes/recipe-from-text';
+import type { ParsedIngredient } from '@/features/discover/ingredient-line';
+import { ingredientsFromText, type RecipeDraft } from '@/features/recipes/recipe-from-text';
 import { pickRecipePhoto } from '@/features/recipes/recipe-photo';
 import { deleteRecipe, loadRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
 import { RECIPES_HOME } from '@/features/recipes/routes';
@@ -67,6 +68,8 @@ export default function RecipeEditorScreen() {
   const [photoError, setPhotoError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
 
   // Editing: fill the form once from the saved recipe.
   useEffect(() => {
@@ -168,21 +171,34 @@ export default function RecipeEditorScreen() {
     router.dismissTo(RECIPES_HOME);
   };
 
+  /** Adds read ingredients after the filled rows; empty rows are dropped. */
+  const addIngredients = (read: ParsedIngredient[]) => {
+    if (read.length === 0) return;
+    const rows = read.map((i) => ({
+      ...newIngredient(),
+      name: i.name,
+      quantity: i.quantity != null ? formatDecimal(i.quantity) : '',
+      unit: i.unit ?? '',
+      note: i.note ?? '',
+    }));
+    setItems((list) => [...list.filter((i) => i.name.trim()), ...rows]);
+  };
+
+  /** The pasted list split into rows; the box closes once something was read. */
+  const splitPasted = () => {
+    const read = ingredientsFromText(pasteText);
+    if (read.length === 0) return;
+    addIngredients(read);
+    setPasteText('');
+    setPasteOpen(false);
+  };
+
   /** A recipe read from a photo: fills what is still empty, and adds to the lists. */
   const fillFromPhoto = (draft: RecipeDraft) => {
     if (!title.trim() && draft.title) setTitle(draft.title);
     if (!servings.trim() && draft.servings != null) setServings(String(draft.servings));
     if (!description.trim() && draft.extra) setDescription(draft.extra);
-    if (draft.ingredients.length > 0) {
-      const read = draft.ingredients.map((i) => ({
-        ...newIngredient(),
-        name: i.name,
-        quantity: i.quantity != null ? formatDecimal(i.quantity) : '',
-        unit: i.unit ?? '',
-        note: i.note ?? '',
-      }));
-      setItems((list) => [...list.filter((i) => i.name.trim()), ...read]);
-    }
+    addIngredients(draft.ingredients);
     if (draft.steps.length > 0) {
       const read = draft.steps.map((text) => ({ ...newStep(), text }));
       setSteps((list) => [...list.filter((s) => s.text.trim()), ...read]);
@@ -323,6 +339,34 @@ export default function RecipeEditorScreen() {
                   </View>
                 ))}
                 <AddButton label={e.addIngredient} onPress={() => setItems((l) => [...l, newIngredient()])} />
+                {pasteOpen ? (
+                  <View style={styles.photoBox}>
+                    <TextField
+                      value={pasteText}
+                      onChangeText={setPasteText}
+                      placeholder={e.pastePlaceholder}
+                      multiline
+                      autoFocus
+                      style={styles.pasteBox}
+                    />
+                    <View style={styles.row}>
+                      <Chip
+                        label={e.splitIngredients(ingredientsFromText(pasteText).length)}
+                        selected
+                        onPress={splitPasted}
+                      />
+                      <Chip
+                        label={t.common.cancel}
+                        onPress={() => {
+                          setPasteOpen(false);
+                          setPasteText('');
+                        }}
+                      />
+                    </View>
+                  </View>
+                ) : (
+                  <AddButton label={e.pasteIngredients} onPress={() => setPasteOpen(true)} />
+                )}
               </Field>
 
               <Field label={e.steps}>
@@ -436,6 +480,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  pasteBox: {
+    minHeight: 140,
   },
   quantity: {
     width: 96,
