@@ -7,6 +7,7 @@ import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
+import { startChime } from './chime';
 import { collectEnded, dismissRinging, useRingingTimers, useRunningTimers } from './timer-store';
 
 /** Buzz, pause, buzz… repeated until the alarm is turned off. */
@@ -15,7 +16,7 @@ const VIBRATION = [0, 700, 500];
 /**
  * Mounted once at the root. Notices timers that end while the app is open and rings for
  * them (and for to-do reminders, see ReminderWatcher): a full-screen alarm that vibrates until
- * turned off (the phone's notification also plays its sound). When the app is closed, the
+ * turned off (the phone's notification also plays its sound; the web plays a chime). When the app is closed, the
  * notification alone does the ringing.
  */
 export function TimerAlarm() {
@@ -38,7 +39,11 @@ export function TimerAlarm() {
   useEffect(() => {
     if (!isRinging) return;
     Vibration.vibrate(VIBRATION, true);
-    return () => Vibration.cancel();
+    const stopChime = startChime();
+    return () => {
+      Vibration.cancel();
+      stopChime();
+    };
   }, [isRinging]);
 
   return (

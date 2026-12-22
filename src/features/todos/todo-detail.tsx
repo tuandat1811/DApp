@@ -16,6 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { REPEATS, type Repeat, type Todo } from '@/db/schema';
+import { usePush } from '@/features/push/push-state';
 import { alarmsSupported } from '@/features/timers/alarm';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -49,6 +50,7 @@ export function TodoDetail({ todo, today, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const now = useNow(remindTime != null);
+  const pushOn = usePush((s) => s.status === 'on');
 
   const changed =
     title.trim() !== todo.title ||
@@ -172,6 +174,11 @@ export function TodoDetail({ todo, today, onClose }: Props) {
               {reminderPassed && (
                 <ThemedText type="small" style={{ color: theme.danger }}>
                   {t.todos.reminderPast}
+                </ThemedText>
+              )}
+              {remindTime != null && !reminderPassed && !alarmsSupported && !pushOn && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t.push.reminderHint}
                 </ThemedText>
               )}
             </Field>

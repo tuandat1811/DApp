@@ -103,7 +103,8 @@ async function sync(id: number, ask: boolean): Promise<ReminderResult> {
   const at = reminderAt(todo);
   const due = !todo.done && at != null && at > Date.now();
   let alarmId: string | null = null;
-  if (due) {
+  // The web has none to set: the server sends those (see features/push/push.web.ts).
+  if (due && alarmsSupported) {
     const t = getT().todos;
     alarmId = await scheduleAlarm(at, t.reminderTitle, t.reminderBody(todo.title, todo.remindTime!), ask);
   }

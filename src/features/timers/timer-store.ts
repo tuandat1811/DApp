@@ -1,7 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 
-import { cancelAlarm, clearAlarm, scheduleAlarm } from './alarm';
+import { alarmsSupported, cancelAlarm, clearAlarm, scheduleAlarm } from './alarm';
 
 export type Timer = {
   id: string;
@@ -39,14 +39,15 @@ const useTimerStore = create<TimerState>(() => ({ running: [], ringing: [] }));
 const JUST_ENDED_MS = 5000;
 /**
  * A timer with no phone alarm (notifications not allowed, or web) that ended while the app was
- * away still rings when the app comes back, unless it ended longer ago than this.
+ * away still rings when the app comes back, unless it ended longer ago than this. On the web that
+ * goes for every timer: its notification comes over the network and may not have arrived.
  */
 const MISSED_MS = 60 * 60 * 1000;
 
 /** Whether a timer that has ended should still ring in the app. */
 function shouldRing(timer: Timer, now: number) {
   const late = now - timer.endsAt;
-  return late <= JUST_ENDED_MS || (timer.alarmId == null && late <= MISSED_MS);
+  return late <= JUST_ENDED_MS || ((timer.alarmId == null || !alarmsSupported) && late <= MISSED_MS);
 }
 
 /** Set while the saved timers are being read, so a save cannot overwrite them first. */

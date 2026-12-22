@@ -104,6 +104,26 @@ export const vi = {
     mergeHint: 'Giữ cả hai bên. Việc hay công thức có ở cả hai nơi sẽ bị trùng.',
     photosHint: 'Ảnh chụp từ máy không được đồng bộ; ảnh lấy từ trang web vẫn hiện trên mọi máy.',
   },
+  push: {
+    title: 'Thông báo',
+    off: 'Nhận thông báo nhắc việc và hẹn giờ nấu ăn, kể cả khi app đang đóng hoặc máy đang khoá.',
+    on: 'Đang bật trên máy này. Việc có giờ nhắc và hẹn giờ nấu ăn sẽ báo kể cả khi app đang đóng. Cần có mạng.',
+    signInFirst: 'Đăng nhập Đồng bộ ở trên để bật thông báo nhắc việc khi app đang đóng.',
+    unsupported:
+      'Trình duyệt này không nhận được thông báo. Trên iPhone: cần iOS 16.4 trở lên, chọn Chia sẻ → Thêm vào Màn hình chính trong Safari, rồi mở app từ biểu tượng đó.',
+    blocked:
+      'Thông báo đang bị chặn. Trên iPhone: mở Cài đặt → Thông báo → DApp và bật Cho phép thông báo, rồi mở lại app.',
+    enable: 'Bật thông báo',
+    disable: 'Tắt',
+    working: 'Đang bật…',
+    test: 'Gửi thử',
+    testTitle: '🔔 Thử thông báo',
+    testBody: 'Thông báo của DApp đang hoạt động.',
+    testSent: 'Đã gửi. Thông báo sẽ đến trong khoảng 20 giây; bạn có thể khoá máy để thử.',
+    testFailed: 'Không gửi được. Kiểm tra mạng rồi thử lại.',
+    error: (message: string) => `Có lỗi: ${message}`,
+    reminderHint: 'Trên máy này chỉ nhắc khi app đang mở. Bật thông báo trong Cài đặt (⚙) để nhận cả khi app đóng.',
+  },
   todos: {
     doneCount: (done: number, total: number) => `Xong ${done}/${total}`,
     previousDay: 'Ngày trước',

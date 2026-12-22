@@ -59,3 +59,34 @@ self.addEventListener('fetch', (event) => {
     }),
   );
 });
+
+/*
+ * Reminders and timers, sent by the server when they are due (src/app/api/push+api.ts).
+ * Always shows a notification: iPhones take the permission away from apps that do not.
+ */
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // Not readable: still show something.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'DApp', {
+      body: message.body || '',
+      tag: message.tag,
+      icon: '/icon-192.png',
+    }),
+  );
+});
+
+/** Tapping one opens the app, or brings it back to the front if it is open. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows[0];
+      return open ? open.focus() : self.clients.openWindow('/');
+    }),
+  );
+});

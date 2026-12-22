@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import { clearAllIngredientChecks } from '@/features/recipes/ingredient-checks';
+import { forgetPushAccount } from '@/features/push/push';
 import { cancelAlarm, clearAlarm } from '@/features/timers/alarm';
 import { resyncReminders, syncReminder } from '@/features/todos/todo-reminders';
 import { getRawDb } from '@/db/client';
@@ -186,5 +187,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
 
 /** Stops syncing. This device keeps its data. */
 export async function signOut() {
+  // Best effort: signing out must work without a connection too.
+  await forgetPushAccount().catch(() => {});
   await client().auth.signOut();
 }

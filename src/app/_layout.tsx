@@ -27,6 +27,7 @@ import { setUpAlarms } from '@/features/timers/alarm';
 import { TimerAlarm } from '@/features/timers/timer-alarm';
 import { loadTimers } from '@/features/timers/timer-store';
 import { ReminderWatcher } from '@/features/todos/reminder-watcher';
+import { PushSync } from '@/features/push/push-sync';
 import { SyncManager } from '@/features/sync/sync-manager';
 import { WidgetSync } from '@/features/widgets/widget-sync';
 import { loadLanguagePreference, refreshSystemLocale, useLanguage, useT } from '@/i18n';
@@ -114,6 +115,7 @@ function MigratedApp({ db }: { db: Database }) {
         <ReminderWatcher />
         <WidgetSync />
         <SyncManager />
+        <PushSync />
       </ThemeProvider>
     </QueryClientProvider>
   );

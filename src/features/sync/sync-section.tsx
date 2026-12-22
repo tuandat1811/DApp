@@ -175,7 +175,7 @@ function FirstSyncChoice() {
   );
 }
 
-function Button({
+export function Button({
   label,
   onPress,
   disabled = false,

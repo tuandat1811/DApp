@@ -100,6 +100,26 @@ export const en: Messages = {
     mergeHint: 'Keeps everything. To-dos or recipes on both sides will show up twice.',
     photosHint: 'Photos taken on a device are not synced; pictures from websites show everywhere.',
   },
+  push: {
+    title: 'Notifications',
+    off: 'Get to-do reminders and cooking timers even when the app is closed or the phone is locked.',
+    on: 'On for this device. To-do reminders and cooking timers arrive even when the app is closed. Needs a connection.',
+    signInFirst: 'Sign in to Sync above to turn on reminders for when the app is closed.',
+    unsupported:
+      'This browser cannot receive notifications. On an iPhone: you need iOS 16.4 or later. In Safari choose Share → Add to Home Screen, then open the app from that icon.',
+    blocked:
+      'Notifications are blocked. On an iPhone: open Settings → Notifications → DApp and turn on Allow Notifications, then reopen the app.',
+    enable: 'Turn on notifications',
+    disable: 'Turn off',
+    working: 'Turning on…',
+    test: 'Send a test',
+    testTitle: '🔔 Test notification',
+    testBody: 'DApp notifications are working.',
+    testSent: 'Sent. It should arrive within about 20 seconds; you can lock the phone to try it.',
+    testFailed: 'Could not send it. Check your connection and try again.',
+    error: (message: string) => `Something went wrong: ${message}`,
+    reminderHint: 'On this device it only reminds you while the app is open. Turn on notifications in Settings (⚙) to get it when closed too.',
+  },
   todos: {
     doneCount: (done, total) => `${done}/${total} done`,
     previousDay: 'Previous day',

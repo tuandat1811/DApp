@@ -39,6 +39,7 @@ src/
   app/discover/         # tab Khám phá: gợi ý → xem trước món trên mạng (meal/[id])
   features/discover/    # TheMealDB, nhập từ link (JSON-LD), tách dòng nguyên liệu, từ điển Việt ↔ Anh, xếp hạng gợi ý
   features/timers/      # hẹn giờ nấu: tìm thời gian trong bước, đếm ngược, báo chuông (expo-notifications)
+  features/push/        # thông báo đẩy cho bản web (iPhone): đăng ký máy, mã hoá và gửi
   features/settings/    # chọn ngôn ngữ
   i18n/                 # chữ trong app: vi.ts (gốc), en.ts, đơn vị hiển thị, lưu lựa chọn ngôn ngữ
   db/
@@ -89,7 +90,7 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 - Lần đầu bấm, app xin quyền gửi thông báo. Nếu bạn từ chối, máy sẽ không kêu khi app ở nền; giờ đã hết trong lúc đó sẽ báo "Hết giờ!" ngay khi bạn mở lại app (nếu hết chưa quá 1 tiếng). Bật lại thông báo trong Cài đặt của máy.
 - Giờ đang chạy được lưu (`expo-sqlite/kv-store`), nên tắt app rồi mở lại vẫn còn.
 - Trên Android, thông báo có thể đến trễ vài giây vì hệ thống gom việc để tiết kiệm pin.
-- **Bản web** không có chuông thông báo. Giờ hết trong lúc trang đóng hoặc ở tab khác sẽ báo "Hết giờ!" khi bạn quay lại trang.
+- **Bản web** có tiếng chuông khi app đang mở. Khi app đóng thì cần bật **Thông báo** (xem "Thông báo trên bản web"). Giờ hết trong lúc trang đóng hoặc ở tab khác sẽ báo "Hết giờ!" khi bạn quay lại trang.
 
 ## Nhắc việc (to-do)
 
@@ -99,7 +100,7 @@ Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy
 - Tick xong hoặc xoá việc thì huỷ luôn chuông. Bỏ tick thì chuông được đặt lại nếu giờ nhắc còn ở phía trước.
 - Chọn một giờ đã qua thì app báo "Giờ này đã qua nên sẽ không nhắc" và sẽ không kêu.
 - Thông báo của điện thoại được lưu id ở `todos.alarm_id` để huỷ được (`src/features/todos/todo-reminders.ts`). Khi app đang mở, `ReminderWatcher` tự báo đúng giờ; trên web hoặc khi tắt thông báo, giờ nhắc bị lỡ lúc app đóng sẽ báo khi bạn mở lại (nếu chưa quá 1 tiếng).
-- Thông báo dùng được trong Expo Go (chỉ thông báo cục bộ, không cần server).
+- Trên app điện thoại, thông báo là loại cục bộ, không cần server và dùng được trong Expo Go. Bản web thì khác: xem "Thông báo trên bản web".
 
 ## Gợi ý món trên mạng
 
@@ -122,6 +123,20 @@ Cài một lần:
 Đổi danh sách bảng hoặc cột cần đồng bộ: sửa `src/features/sync/tables.ts`, rồi viết migration mới. `node scripts/generate-sync-sql.mjs` sinh lại SQL từ danh sách đó; đừng sửa migration 0005 đã phát hành.
 
 Bản web là PWA trên EAS Hosting (https://dapp.expo.app). Mỗi lần push lên `main`, EAS Workflows tự export và deploy lên production (`.eas/workflows/deploy-web.yml`, biến môi trường lấy từ environment `production` trên EAS); thêm `[eas skip]` vào commit message để bỏ qua. Deploy tay: `npx expo export -p web` rồi `npx eas-cli@latest deploy --prod`. Trên iPhone, mở link bằng Safari → Chia sẻ → **Thêm vào Màn hình chính**.
+
+## Thông báo trên bản web (iPhone)
+
+Trang web không tự đặt chuông cho sau này được, nên khi app đóng thì server phải gửi thông báo đẩy (Web Push). Trên iPhone cần iOS 16.4 trở lên, app phải được **thêm vào Màn hình chính** và đã đăng nhập Đồng bộ. Bật ở Cài đặt → Thông báo → **Bật thông báo**; nút **Gửi thử** gửi một thông báo qua đúng đường của giờ nhắc thật.
+
+Đường đi: `pg_cron` trong Supabase chạy `push_send_due()` mỗi 15 giây → tìm việc đến giờ nhắc (bảng `todos` đã đồng bộ, theo múi giờ của từng máy) và hẹn giờ nấu (`push_timers`) → gọi `/api/push` (`src/app/api/push+api.ts`) → Apple/Google → `public/sw.js` hiện thông báo. `/api/push` chỉ giữ khoá ký, không đọc được dữ liệu.
+
+Cài một lần:
+
+1. Chạy `node scripts/setup-push.mjs`: tạo khoá, lưu vào `.env.local` và EAS (environment `production`), rồi viết file `supabase/push-setup.local.sql`. **Giữ lại ba khoá này**: đổi khoá thì mọi máy phải bật lại thông báo.
+2. Mở file đó, chép toàn bộ vào Supabase → **SQL Editor** rồi chạy. File có chứa mã bí mật nên không được commit.
+3. Deploy lại bản web (push lên `main`).
+
+Nếu không nhận được thông báo, chạy trong SQL Editor: `select * from cron.job_run_details order by start_time desc limit 5;` (lịch có chạy không) và `select status_code, content from net._http_response order by id desc limit 5;` (server trả lời gì).
 
 ## Kiểm tra
 
