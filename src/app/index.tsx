@@ -4,29 +4,28 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
-  TextInput,
   type TextInputInstance,
-  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CornerButton, HeaderButton, SceneHeader } from '@/components/scene-header';
+import { AddRow } from '@/components/add-row';
 import { Divider } from '@/components/divider';
+import { PillButton, RoundButton, ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { DayStrip } from '@/features/todos/day-strip';
 import { TodoItem } from '@/features/todos/todo-item';
 import { addTodo, useTodosForDay } from '@/features/todos/todo-repository';
 import { SettingsSheet } from '@/features/settings/settings-sheet';
-import { useTheme } from '@/hooks/use-theme';
+import { useBottomSpace } from '@/hooks/use-bottom-space';
 import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
-import { addDays, longDate, relativeDayName } from '@/lib/date';
+import { longDate, relativeDayName } from '@/lib/date';
 
 export default function TodosScreen() {
-  const theme = useTheme();
+  const bottomSpace = useBottomSpace();
   const t = useT();
   // Stays current past midnight and when the app is reopened the next day.
   const today = useToday();
@@ -75,23 +74,25 @@ export default function TodosScreen() {
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <SceneHeader
+          <ScreenHeader
             title={relativeDayName(day, today)}
             subtitle={subtitle}
-            corner={
-              <CornerButton
-                label={t.settings.button}
-                accessibilityLabel={t.settings.title}
-                onPress={() => setSettingsOpen(true)}
-              />
-            }
             actions={
               <>
-                <HeaderButton label="‹" accessibilityLabel={t.todos.previousDay} onPress={() => setDay(addDays(day, -1))} />
-                {day !== today && <HeaderButton label={t.date.today} filled onPress={() => setDay(today)} />}
-                <HeaderButton label="›" accessibilityLabel={t.todos.nextDay} onPress={() => setDay(addDays(day, 1))} />
+                {day !== today && <PillButton label={t.date.today} onPress={() => setDay(today)} />}
+                <RoundButton icon="settings" label={t.settings.title} onPress={() => setSettingsOpen(true)} />
               </>
             }
+          />
+
+          <DayStrip day={day} today={today} onChange={setDay} />
+
+          <AddRow
+            inputRef={input}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmit={submit}
+            placeholder={t.todos.placeholder}
           />
 
           <FlatList
@@ -100,46 +101,15 @@ export default function TodosScreen() {
             ItemSeparatorComponent={Divider}
             renderItem={({ item }) => <TodoItem todo={item} day={day} today={today} />}
             keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             style={styles.list}
-            contentContainerStyle={
-              items.length > 0 && [styles.card, { backgroundColor: theme.backgroundElement }]
-            }
+            contentContainerStyle={{ paddingBottom: bottomSpace }}
             ListEmptyComponent={
               <ThemedText themeColor="textSecondary" style={styles.empty}>
                 {t.todos.empty}
               </ThemedText>
             }
           />
-
-          <View style={styles.composer}>
-            <TextInput
-              ref={input}
-              value={draft}
-              onChangeText={setDraft}
-              onSubmitEditing={submit}
-              submitBehavior="submit"
-              placeholder={t.todos.placeholder}
-              placeholderTextColor={theme.textSecondary}
-              returnKeyType="done"
-              style={[
-                styles.input,
-                { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              ]}
-            />
-            <Pressable
-              onPress={submit}
-              disabled={!draft.trim()}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.addButton,
-                { backgroundColor: theme.accent },
-                (!draft.trim() || pressed) && styles.dimmed,
-              ]}>
-              <ThemedText type="smallBold" themeColor="onAccent">
-                {t.common.add}
-              </ThemedText>
-            </Pressable>
-          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
@@ -157,47 +127,17 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset,
+    paddingTop: Spacing.two,
   },
   flex: {
     flex: 1,
   },
   list: {
     flex: 1,
-    marginTop: Spacing.three,
-  },
-  card: {
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.three,
   },
   empty: {
     textAlign: 'center',
     marginTop: Spacing.six,
     paddingHorizontal: Spacing.four,
-  },
-  composer: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-  },
-  input: {
-    flex: 1,
-    // Web: a text field will not shrink below its default width otherwise.
-    minWidth: 0,
-    fontFamily: Fonts.body,
-    fontSize: 16,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderRadius: Radius.input,
-    borderWidth: 1,
-  },
-  addButton: {
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.input,
-    justifyContent: 'center',
-  },
-  dimmed: {
-    opacity: 0.5,
   },
 });

@@ -49,7 +49,7 @@ export function TimerAlarm() {
   return (
     <Modal visible={isRinging} transparent animationType="fade" onRequestClose={dismissRinging}>
       <View style={[styles.backdrop, { backgroundColor: theme.scene + 'EE' }]}>
-        <ThemedView style={styles.card}>
+        <ThemedView outlined style={styles.card}>
           <ThemedText style={styles.bell}>⏰</ThemedText>
           <ThemedText type="title" style={styles.center}>
             {ringing.every((r) => r.kind === 'reminder') ? t.timers.reminderRingingTitle : t.timers.ringingTitle}

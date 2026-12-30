@@ -33,7 +33,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
-        <ThemedView style={styles.sheet}>
+        <ThemedView outlined style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <ThemedText type="smallBold">{t.settings.title}</ThemedText>
             <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">

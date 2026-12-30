@@ -10,12 +10,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SceneHeader } from '@/components/scene-header';
-import { Divider } from '@/components/divider';
 import { TextField } from '@/components/form';
+import { ScreenHeader } from '@/components/screen-header';
+import { SectionHeading } from '@/components/section-heading';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import {
   fetchRecipeFromLink,
   importedToRecipeInput,
@@ -24,24 +24,27 @@ import {
 } from '@/features/discover/import-from-link';
 import { useSuggestions, type RecipeNeeds } from '@/features/discover/suggestions';
 import { countMissing, useAllIngredientChecks } from '@/features/recipes/ingredient-checks';
-import { findImportedRecipe, saveRecipe } from '@/features/recipes/recipe-repository';
+import { findImportedRecipe, saveRecipe, useRecipePhotos } from '@/features/recipes/recipe-repository';
+import { RecipeTile, TILE_GAP, useTileGrid } from '@/features/recipes/recipe-tile';
+import { useBottomSpace } from '@/hooks/use-bottom-space';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
 
-/** How many of your own recipes to suggest. */
-const OWN_LIMIT = 5;
+/** Rows of your own recipes to suggest. */
+const OWN_ROWS = 2;
 
 export default function DiscoverScreen() {
   const today = useToday();
   const { data } = useSuggestions(today);
+  const bottomSpace = useBottomSpace();
   const t = useT();
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <SceneHeader title={t.discover.title} subtitle={t.discover.subtitle} />
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScreenHeader title={t.discover.title} subtitle={t.discover.subtitle} />
           <OwnRecipes recipes={data.recipes} />
           <LinkImport />
         </ScrollView>
@@ -53,7 +56,6 @@ export default function DiscoverScreen() {
 // ---------- your own recipes, by what is in the fridge ----------
 
 function OwnRecipes({ recipes: all }: { recipes: RecipeNeeds[] }) {
-  const theme = useTheme();
   const t = useT();
   // Counted as on the recipe itself: a tick set by hand wins, otherwise what the fridge has.
   const checks = useAllIngredientChecks(all.map((r) => r.id));
@@ -78,43 +80,37 @@ function OwnRecipes({ recipes: all }: { recipes: RecipeNeeds[] }) {
         b.usesExpiring - a.usesExpiring ||
         a.missing / a.total - b.missing / b.total,
     );
-  const shown = recipes.slice(0, OWN_LIMIT);
+  const { data: photos } = useRecipePhotos();
+  const grid = useTileGrid();
+  const limit = OWN_ROWS * grid.columns;
+  const shown = recipes.slice(0, limit);
 
   return (
     <Section
       title={t.discover.fromFridge}
-      aside={recipes.length > OWN_LIMIT ? t.discover.dishCount(recipes.length) : undefined}>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        {shown.length === 0 ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.cardEmpty}>
-            {t.discover.noOwnMatches}
-          </ThemedText>
-        ) : (
-          shown.map((r, index) => (
-            <View key={r.id}>
-              {index > 0 && <Divider />}
-              <Pressable
+      aside={recipes.length > limit ? t.discover.dishCount(recipes.length) : undefined}>
+      {shown.length === 0 ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t.discover.noOwnMatches}
+        </ThemedText>
+      ) : (
+        <View style={styles.grid}>
+          {shown.map((r) => {
+            const status = r.missing === 0 ? t.recipes.allIngredients : t.discover.missing(r.missing, r.total);
+            return (
+              <RecipeTile
+                key={r.id}
+                title={r.title}
+                imageUri={photos[r.id]}
+                width={grid.width}
+                caption={r.usesExpiring > 0 ? `${status} · ${t.discover.usesExpiring(r.usesExpiring)}` : status}
+                captionColor={r.usesExpiring > 0 ? 'warning' : r.missing === 0 ? 'success' : 'textSecondary'}
                 onPress={() => router.push({ pathname: '/recipes/[id]', params: { id: String(r.id) } }, { withAnchor: true })}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.ownRow, pressed && styles.pressed]}>
-                <View style={styles.flex}>
-                  <ThemedText numberOfLines={1}>{r.title}</ThemedText>
-                  {r.usesExpiring > 0 && (
-                    <ThemedText type="small" style={{ color: theme.warning }}>
-                      {t.discover.usesExpiring(r.usesExpiring)}
-                    </ThemedText>
-                  )}
-                </View>
-                <ThemedText
-                  type="smallBold"
-                  style={{ color: r.missing === 0 ? theme.success : theme.textSecondary }}>
-                  {r.missing === 0 ? t.recipes.allIngredients : t.discover.missing(r.missing, r.total)}
-                </ThemedText>
-              </Pressable>
-            </View>
-          ))
-        )}
-      </View>
+              />
+            );
+          })}
+        </View>
+      )}
     </Section>
   );
 }
@@ -208,14 +204,7 @@ function LinkImport() {
 function Section({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <ThemedText type="subtitle">{title}</ThemedText>
-        {aside ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {aside}
-          </ThemedText>
-        ) : null}
-      </View>
+      <SectionHeading title={title} aside={aside} />
       {children}
     </View>
   );
@@ -231,12 +220,10 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
     paddingHorizontal: Spacing.three,
-    paddingBottom: BottomTabInset,
   },
   content: {
     gap: Spacing.four,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.five,
+    paddingTop: Spacing.two,
   },
   flex: {
     flex: 1,
@@ -244,24 +231,11 @@ const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
   },
-  sectionHeader: {
+  grid: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-  },
-  card: {
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.three,
-  },
-  cardEmpty: {
-    paddingVertical: Spacing.three,
-  },
-  ownRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingVertical: Spacing.three,
+    flexWrap: 'wrap',
+    columnGap: TILE_GAP,
+    rowGap: Spacing.four,
   },
   linkRow: {
     flexDirection: 'row',

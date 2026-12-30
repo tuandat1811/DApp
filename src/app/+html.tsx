@@ -26,9 +26,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="DApp" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="theme-color" content="#FBF2E8" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#1A1630" media="(prefers-color-scheme: dark)" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="theme-color" content="#000000" />
 
         <style dangerouslySetInnerHTML={{ __html: pageStyle }} />
         <script dangerouslySetInnerHTML={{ __html: registerServiceWorker }} />
@@ -45,8 +44,8 @@ export default function Root({ children }: PropsWithChildren) {
 /** No rubber-band bounce or grey tap flash: it should feel like an app, not a page. */
 const pageStyle = `
 html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-body { background-color: #FBF2E8; }
-@media (prefers-color-scheme: dark) { body { background-color: #1A1630; } }
+html { color-scheme: dark; }
+body { background-color: #000000; }
 `;
 
 /** Not during development: a cached bundle would hide the changes being made. */

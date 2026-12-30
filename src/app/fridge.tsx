@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeaderButton, SceneHeader } from '@/components/scene-header';
 import { Chip } from '@/components/chip';
 import { Divider } from '@/components/divider';
+import { RoundButton, ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { STORAGE_LOCATIONS, type StorageLocation } from '@/db/schema';
 import { expiryStatus } from '@/features/pantry/expiry';
 import { PantryItemForm } from '@/features/pantry/pantry-item-form';
 import { PantryItemRow } from '@/features/pantry/pantry-item-row';
 import { usePantryItems, type PantryRow } from '@/features/pantry/pantry-repository';
+import { useBottomSpace } from '@/hooks/use-bottom-space';
 import { useTheme } from '@/hooks/use-theme';
 import { useToday } from '@/hooks/use-today';
 import { useT } from '@/i18n';
@@ -21,6 +22,7 @@ type Filter = StorageLocation | 'all' | 'expiring';
 
 export default function FridgeScreen() {
   const theme = useTheme();
+  const bottomSpace = useBottomSpace();
   const t = useT();
   // Expiry labels depend on the date.
   const today = useToday();
@@ -53,10 +55,10 @@ export default function FridgeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <SceneHeader
+        <ScreenHeader
           title={t.fridge.title}
           subtitle={items.length > 0 ? t.fridge.count(items.length) : t.fridge.emptySubtitle}
-          actions={<HeaderButton label={t.common.addNew} filled onPress={() => setEditing('new')} />}
+          actions={<RoundButton icon="plus" label={t.fridge.form.addTitle} onPress={() => setEditing('new')} />}
         />
 
         {warning !== '' && (
@@ -98,6 +100,7 @@ export default function FridgeScreen() {
         <FlatList
           data={visible}
           keyExtractor={(i) => String(i.id)}
+          showsVerticalScrollIndicator={false}
           ItemSeparatorComponent={Divider}
           renderItem={({ item }) => (
             <PantryItemRow
@@ -108,9 +111,7 @@ export default function FridgeScreen() {
             />
           )}
           style={styles.flex}
-          contentContainerStyle={
-            visible.length > 0 && [styles.card, { backgroundColor: theme.backgroundElement }]
-          }
+          contentContainerStyle={{ paddingBottom: bottomSpace }}
           ListEmptyComponent={
             <ThemedText themeColor="textSecondary" style={styles.empty}>
               {items.length === 0
@@ -143,16 +144,11 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset,
+    paddingTop: Spacing.two,
     gap: Spacing.three,
   },
   flex: {
     flex: 1,
-  },
-  card: {
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.three,
   },
   warning: {
     flexDirection: 'row',

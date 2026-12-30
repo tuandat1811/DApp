@@ -10,7 +10,6 @@ export const en: Messages = {
     save: 'Save',
     saving: 'Saving…',
     add: 'Add',
-    addNew: '+ Add',
     edit: 'Edit',
     delete: 'Delete',
     all: 'All',
@@ -31,6 +30,8 @@ export const en: Messages = {
   },
   date: {
     weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    /** Above each day of the day strip. */
+    weekdaysShort: ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'],
     today: 'Today',
     tomorrow: 'Tomorrow',
     yesterday: 'Yesterday',
@@ -51,7 +52,6 @@ export const en: Messages = {
     en: 'English',
   },
   settings: {
-    button: '⚙',
     title: 'Settings',
     backup: 'Back up data',
     backupHint:
@@ -122,9 +122,7 @@ export const en: Messages = {
   },
   todos: {
     doneCount: (done, total) => `${done}/${total} done`,
-    previousDay: 'Previous day',
-    nextDay: 'Next day',
-    empty: 'Nothing planned for this day. Add a task below.',
+    empty: 'Nothing planned for this day. Add a task above.',
     placeholder: 'Add a task…',
     openHint: 'Opens the details to edit or move it to another day',
     carriedFrom: (date) => `From ${date}`,
@@ -160,7 +158,7 @@ export const en: Messages = {
     soonCount: (n) => `${n} expiring soon`,
     filterAll: (n) => `All ${n}`,
     filterExpiring: (n) => `Expiring ${n}`,
-    empty: 'The fridge is empty. Tap "+ Add" to note what you have.',
+    empty: 'The fridge is empty. Tap + at the top to note what you have.',
     emptyFilter: 'Nothing here.',
     viewExpiring: 'View',
     locations: {
@@ -215,7 +213,8 @@ export const en: Messages = {
     putAwayNotice: (n) =>
       `Put ${plural(n, 'item', 'items')} in the fridge. Add expiry dates in the Fridge tab.`,
     empty:
-      'Nothing to buy yet. Add an item below, or tap "Add missing to Shopping" in a recipe.',
+      'Nothing to buy yet. Add an item above, or tap the basket button in a recipe.',
+    recipesInList: 'Recipes in the list',
     inBasket: (n) => `In the basket (${n})`,
     putAway: (n) => `Put ${plural(n, 'item', 'items')} in the fridge`,
     placeholder: 'Add an item, e.g. 500 g beef',
@@ -227,13 +226,13 @@ export const en: Messages = {
     back: '‹ Recipes',
     count: (n) => `${plural(n, 'recipe', 'recipes')} saved`,
     emptySubtitle: 'No recipes yet',
+    search: 'Search recipes',
     searchPlaceholder: 'Search recipes',
-    filterFavorite: '★ Favourites',
+    filterFavorite: 'Favourites',
     filterReady: (n) => `Ready to cook ${n}`,
-    empty: 'No recipes yet. Tap "+ Add" to write down your first one.',
+    empty: 'No recipes yet. Tap + at the top to write down your first one.',
     noMatch: 'No matching recipes.',
     servings: (n) => plural(n, 'serving', 'servings'),
-    servingsLabel: 'Servings',
     times: (n) => `×${n}`,
     originalServings: (text) => `Original: ${text}`,
     resetServings: 'Reset',
@@ -260,6 +259,9 @@ export const en: Messages = {
     optionalTag: '(optional)',
     addedToShopping: 'Added to Shopping · View list ›',
     addMissing: (n) => `Add ${n} missing to Shopping`,
+    /** The same button beside the servings, where there is little room. */
+    addMissingShort: (n) => `Add ${n} items`,
+    viewShopping: 'View list',
     steps: 'Method',
     noSteps: 'No steps written down.',
     fromMealDb: 'From TheMealDB · ',

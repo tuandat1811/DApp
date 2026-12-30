@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import { getDb } from '@/db/client';
 import { ingredients, recipeIngredients, recipes, recipeSteps, type RecipeSource } from '@/db/schema';
@@ -66,6 +66,25 @@ export type RecipeSummary = Awaited<ReturnType<typeof loadRecipeSummaries>>[numb
 
 export function useRecipeSummaries() {
   return useDbQuery(loadRecipeSummaries, [], RECIPE_TABLES, [] as RecipeSummary[]);
+}
+
+/**
+ * Header photos by recipe id. Apart from the summaries, because a photo from the phone is kept
+ * in the database itself: it should not be read again each time the fridge changes.
+ */
+export function useRecipePhotos() {
+  return useDbQuery(
+    async () => {
+      const rows = await getDb()
+        .select({ id: recipes.id, imageUri: recipes.imageUri })
+        .from(recipes)
+        .where(isNotNull(recipes.imageUri));
+      return Object.fromEntries(rows.map((r) => [r.id, r.imageUri]));
+    },
+    [],
+    ['recipes'],
+    {} as Record<number, string | null | undefined>,
+  );
 }
 
 // ---------- detail ----------

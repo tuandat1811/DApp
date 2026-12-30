@@ -21,7 +21,8 @@ export function Chip({ label, selected = false, onPress }: Props) {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.accent : theme.backgroundElement,
+          backgroundColor: selected ? theme.accent : theme.background,
+          borderColor: selected ? theme.accent : theme.border,
           opacity: pressed ? 0.6 : 1,
         },
       ]}>
@@ -34,8 +35,9 @@ export function Chip({ label, selected = false, onPress }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
-    paddingVertical: Spacing.one,
+    paddingVertical: Spacing.two - 1,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
+    borderWidth: 1,
   },
 });

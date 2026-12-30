@@ -6,18 +6,22 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AddRow } from '@/components/add-row';
 import { Divider } from '@/components/divider';
-import { HeaderButton, SceneHeader } from '@/components/scene-header';
+import { Icon } from '@/components/icon';
+import { RoundButton, ScreenHeader } from '@/components/screen-header';
+import { SectionHeading } from '@/components/section-heading';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { parseAmount, parseIngredientLine } from '@/features/discover/ingredient-line';
 import { ingredientLabel } from '@/features/ingredients/ingredient-repository';
+import { useRecipePhotos } from '@/features/recipes/recipe-repository';
+import { RecipeTile } from '@/features/recipes/recipe-tile';
 import { AISLES, aisleOf } from '@/features/shopping/aisles';
 import {
   addShoppingItem,
@@ -28,6 +32,7 @@ import {
   type ShoppingRow,
 } from '@/features/shopping/shopping-repository';
 import { shareText, shoppingListText, type ShareResult } from '@/features/shopping/share-list';
+import { useBottomSpace } from '@/hooks/use-bottom-space';
 import { useTheme } from '@/hooks/use-theme';
 import { formatQuantity } from '@/lib/number';
 import { useT } from '@/i18n';
@@ -36,7 +41,9 @@ import { unitLabel } from '@/i18n/units';
 export default function ShoppingScreen() {
   const theme = useTheme();
   const t = useT();
+  const bottomSpace = useBottomSpace();
   const { data: items } = useShoppingList();
+  const { data: photos } = useRecipePhotos();
   const [draft, setDraft] = useState('');
   const [putAway, setPutAway] = useState<number | null>(null);
   // Guards against a double tap / double Enter: the list tops up the same item, so a
@@ -53,6 +60,9 @@ export default function ShoppingScreen() {
     aisle,
     items: toBuy.filter((i) => aisleOf(i.name, ingredientLabel(i.name)) === aisle),
   })).filter((g) => g.items.length > 0);
+  // The dishes this shopping is for.
+  const dishes = new Map<number, string>();
+  for (const i of toBuy) if (i.recipeId != null && i.recipeTitle) dishes.set(i.recipeId, i.recipeTitle);
   // A lone "Khác" heading says nothing.
   const showAisles = groups.length > 1 || groups[0]?.aisle !== 'other';
 
@@ -104,25 +114,37 @@ export default function ShoppingScreen() {
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <SceneHeader
+          <ScreenHeader
             title={t.shopping.title}
             subtitle={subtitle}
             actions={
               <>
-                {toBuy.length > 0 && <HeaderButton label={t.share.button} onPress={share} />}
-                <HeaderButton
-                  label={t.scan.button}
-                  filled
-                  onPress={() => router.push('/shopping/scan')}
-                />
+                {toBuy.length > 0 && <RoundButton icon="share" label={t.share.button} onPress={share} />}
+                <RoundButton icon="barcode" label={t.scan.button} onPress={() => router.push('/shopping/scan')} />
               </>
             }
           />
 
+          <AddRow
+            value={draft}
+            onChangeText={(text) => {
+              setDraft(text);
+              setNeedsName(false);
+            }}
+            onSubmit={submit}
+            placeholder={t.shopping.placeholder}
+          />
+          {needsName && (
+            <ThemedText type="small" themeColor="danger" style={styles.hint}>
+              {t.shopping.needsName}
+            </ThemedText>
+          )}
+
           <ScrollView
             style={styles.list}
-            contentContainerStyle={styles.listContent}
-            keyboardShouldPersistTaps="handled">
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottomSpace }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
             {shared != null && (
               <View
                 style={[
@@ -154,14 +176,31 @@ export default function ShoppingScreen() {
               </ThemedText>
             ) : null}
 
+            {dishes.size > 0 && (
+              <View style={styles.dishes}>
+                <SectionHeading title={t.shopping.recipesInList} />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dishRow}>
+                  {[...dishes].map(([id, title]) => (
+                    <RecipeTile
+                      key={id}
+                      title={title}
+                      imageUri={photos[id]}
+                      width={84}
+                      onPress={() =>
+                        router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, { withAnchor: true })
+                      }
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
             {groups.map((group) => (
               <View key={group.aisle} style={styles.section}>
                 {showAisles && (
-                  <ThemedText type="smallBold" themeColor="textSecondary">
-                    {t.shopping.aisles[group.aisle]}
-                  </ThemedText>
+                  <SectionHeading title={t.shopping.aisles[group.aisle]} />
                 )}
-                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                <View>
                   {group.items.map((item, index) => (
                     <View key={item.id}>
                       {index > 0 && <Divider />}
@@ -174,10 +213,8 @@ export default function ShoppingScreen() {
 
             {inBasket.length > 0 && (
               <View style={styles.section}>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {t.shopping.inBasket(inBasket.length)}
-                </ThemedText>
-                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                <SectionHeading title={t.shopping.inBasket(inBasket.length)} />
+                <View>
                   {inBasket.map((item, index) => (
                     <View key={item.id}>
                       {index > 0 && <Divider />}
@@ -201,42 +238,6 @@ export default function ShoppingScreen() {
             )}
           </ScrollView>
 
-          {needsName && (
-            <ThemedText type="small" style={[styles.hint, { color: theme.danger }]}>
-              {t.shopping.needsName}
-            </ThemedText>
-          )}
-          <View style={styles.composer}>
-            <TextInput
-              value={draft}
-              onChangeText={(text) => {
-                setDraft(text);
-                setNeedsName(false);
-              }}
-              onSubmitEditing={submit}
-              submitBehavior="submit"
-              placeholder={t.shopping.placeholder}
-              placeholderTextColor={theme.textSecondary}
-              returnKeyType="done"
-              style={[
-                styles.input,
-                { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              ]}
-            />
-            <Pressable
-              onPress={submit}
-              disabled={!draft.trim()}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.addButton,
-                { backgroundColor: theme.accent },
-                (!draft.trim() || pressed) && styles.dimmed,
-              ]}>
-              <ThemedText type="smallBold" themeColor="onAccent">
-                {t.common.add}
-              </ThemedText>
-            </Pressable>
-          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
@@ -283,7 +284,7 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
       </Pressable>
 
       {amount ? (
-        <ThemedText type="smallBold" themeColor="textSecondary">
+        <ThemedText type="smallBold" themeColor={item.checked ? 'textSecondary' : 'text'}>
           {amount}
         </ThemedText>
       ) : null}
@@ -294,9 +295,7 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
         accessibilityRole="button"
         accessibilityLabel={t.shopping.remove(ingredientLabel(item.name))}
         style={({ pressed }) => [styles.action, pressed && styles.dimmed]}>
-        <ThemedText type="small" themeColor="textSecondary">
-          ✕
-        </ThemedText>
+        <Icon name="close" size={16} color={theme.textSecondary} />
       </Pressable>
     </View>
   );
@@ -304,7 +303,6 @@ function ShoppingItemRow({ item }: { item: ShoppingRow }) {
 
 const styles = StyleSheet.create({
   hint: {
-    paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
   },
   container: {
@@ -316,25 +314,26 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset,
+    paddingTop: Spacing.two,
   },
   flex: {
     flex: 1,
   },
   list: {
     flex: 1,
-    marginTop: Spacing.three,
   },
   listContent: {
+    paddingTop: Spacing.three,
+    gap: Spacing.four,
+  },
+  dishes: {
+    gap: Spacing.two,
+  },
+  dishRow: {
     gap: Spacing.three,
   },
   section: {
-    gap: Spacing.two,
-  },
-  card: {
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.three,
+    gap: Spacing.half,
   },
   notice: {
     borderRadius: Radius.input,
@@ -375,30 +374,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
   },
   primaryButton: {
-    borderRadius: Radius.input,
+    marginTop: Spacing.two,
+    borderRadius: Radius.pill,
     paddingVertical: Spacing.three,
     alignItems: 'center',
-  },
-  composer: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
-  },
-  input: {
-    flex: 1,
-    // Web: a text field will not shrink below its default width otherwise.
-    minWidth: 0,
-    fontFamily: Fonts.body,
-    fontSize: 16,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    borderRadius: Radius.input,
-    borderWidth: 1,
-  },
-  addButton: {
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.input,
-    justifyContent: 'center',
   },
   dimmed: {
     opacity: 0.5,

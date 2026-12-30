@@ -372,7 +372,7 @@ export default function RecipeEditorScreen() {
               <Field label={e.steps}>
                 {steps.map((step, index) => (
                   <View key={step.key} style={styles.stepRow}>
-                    <ThemedText type="display" style={[styles.stepNumber, { color: theme.tape }]}>
+                    <ThemedText type="display" style={[styles.stepNumber, { color: theme.textSecondary }]}>
                       {index + 1}
                     </ThemedText>
                     <TextField

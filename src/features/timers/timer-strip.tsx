@@ -10,7 +10,7 @@ import { formatCountdown } from './format';
 import { cancelTimer, useRunningTimers } from './timer-store';
 
 /**
- * Running timers, inside the header panel of every main screen, so they can be seen and
+ * Running timers, in the header of every main screen, so they can be seen and
  * cancelled from any tab. Renders nothing when no timer runs.
  */
 export function TimerStrip() {
@@ -24,11 +24,11 @@ export function TimerStrip() {
   return (
     <View style={styles.list}>
       {sorted.map((timer) => (
-        <View key={timer.id} style={[styles.row, { backgroundColor: theme.sceneMuted + '26' }]}>
-          <ThemedText type="smallBold" style={[styles.clock, { color: theme.bulb }]}>
+        <View key={timer.id} style={[styles.row, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText type="smallBold" style={[styles.clock, { color: theme.text }]}>
             ⏱ {formatCountdown(timer.endsAt - now)}
           </ThemedText>
-          <ThemedText type="small" style={[styles.label, { color: theme.sceneText }]} numberOfLines={1}>
+          <ThemedText type="small" style={[styles.label, { color: theme.text }]} numberOfLines={1}>
             {timer.label}
           </ThemedText>
           <Pressable
@@ -36,7 +36,7 @@ export function TimerStrip() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t.timers.cancel(timer.label)}>
-            <ThemedText type="small" style={{ color: theme.sceneMuted }}>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
               ✕
             </ThemedText>
           </Pressable>

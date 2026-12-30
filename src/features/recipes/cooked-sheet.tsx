@@ -57,7 +57,7 @@ export function CookedSheet({ recipe, onClose, onDone }: Props) {
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
-        <ThemedView style={styles.sheet}>
+        <ThemedView outlined style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
               <ThemedText themeColor="textSecondary">{t.common.cancel}</ThemedText>

@@ -1,62 +1,45 @@
 /**
- * "Night desk" theme: a cozy study corner under fairy lights.
+ * A black page, white text, and food photos as the only strong color. Buttons and selected chips
+ * are white; green, amber and red are kept for status alone.
  *
- * Light = the room at dusk: cream paper, plum ink, terracotta accent.
- * Dark  = late night: deep violet, lavender text, peach lamp-light accent.
- * Every screen opens with a night-window panel with a string of lights and a strip of washi
- * tape (see components/scene-header.tsx), the one bold element.
+ * The app always uses `dark` (see hooks/use-color-scheme.ts); `light` is the same design on white.
  */
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    /** Cream paper. */
-    background: '#FBF2E8',
-    /** Cards, inputs, unselected chips. */
-    backgroundElement: '#FFFAF4',
+    background: '#FFFFFF',
+    /** Empty tiles, inputs, cards inside sheets. */
+    backgroundElement: '#F7F6F2',
     /** Pressed / selected surfaces. */
-    backgroundSelected: '#F4E5D7',
-    /** Plum ink. */
-    text: '#2E2541',
-    textSecondary: '#76697F',
-    border: '#EAD8C6',
-    /** Terracotta: main buttons and selected chips. */
-    accent: '#B5502F',
-    onAccent: '#FFFAF4',
-    success: '#3F7D5A',
+    backgroundSelected: '#ECEAE4',
+    text: '#17171A',
+    textSecondary: '#6B6A70',
+    border: '#E4E2DC',
+    /** Ink: main buttons and selected chips. */
+    accent: '#17171A',
+    onAccent: '#FFFFFF',
+    success: '#3A7551',
     danger: '#B23A3A',
     /** Expiring soon. */
-    warning: '#B7701C',
-    /** The header's night window. */
-    scene: '#2E2541',
-    sceneText: '#F3ECFF',
-    sceneMuted: '#B3A9CF',
-    /** Fairy-light bulbs on the header. */
-    bulb: '#FFE6A8',
-    bulbAlt: '#FFB48A',
-    /** Washi tape and other lavender touches. */
-    tape: '#7F72C2',
+    warning: '#9A5B12',
+    /** Behind the full-screen alarm. */
+    scene: '#17171A',
   },
   dark: {
-    background: '#1A1630',
-    backgroundElement: '#241F3E',
-    backgroundSelected: '#2F2852',
-    text: '#F3ECFF',
-    textSecondary: '#B3A9CF',
-    border: '#3B3463',
-    /** Peach lamp-light. */
-    accent: '#FFB48A',
-    onAccent: '#1A1630',
+    background: '#000000',
+    backgroundElement: '#17171A',
+    backgroundSelected: '#2C2C30',
+    text: '#FFFFFF',
+    textSecondary: '#A6A5AB',
+    border: '#303035',
+    accent: '#FFFFFF',
+    onAccent: '#000000',
     success: '#8FCBA4',
     danger: '#F28B8B',
     warning: '#F2C46D',
-    scene: '#2A2350',
-    sceneText: '#F3ECFF',
-    sceneMuted: '#B3A9CF',
-    bulb: '#FFE6A8',
-    bulbAlt: '#FFB48A',
-    tape: '#B0A3F5',
+    scene: '#000000',
   },
 } as const;
 
@@ -64,9 +47,8 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 /** Font family names as registered by useFonts() in the root layout. */
 export const Fonts = {
-  /** Rounded display face for page titles and big numbers. */
-  display: 'Baloo2_700Bold',
-  displaySemiBold: 'Baloo2_600SemiBold',
+  /** Page titles and big numbers. */
+  display: 'Nunito_700Bold',
   body: 'Nunito_400Regular',
   bodyMedium: 'Nunito_500Medium',
   bodySemiBold: 'Nunito_600SemiBold',
@@ -85,7 +67,8 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  card: 20,
+  card: 16,
+  photo: 10,
   input: 14,
   pill: 999,
 } as const;

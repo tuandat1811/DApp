@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { formatDecimal } from '@/lib/number';
@@ -41,29 +41,30 @@ export function ServingsStepper({ base, factor, onChange }: Props) {
   }
 
   return (
-    <View style={styles.row}>
-      <View style={styles.flex}>
-        <ThemedText type="smallBold">{r.servingsLabel}</ThemedText>
-        {factor !== 1 && (
-          <Pressable onPress={() => onChange(1)} accessibilityRole="button" hitSlop={6}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {base ? r.originalServings(r.servings(base)) : r.originalServings('×1')}
-              <ThemedText type="small" style={{ color: theme.accent }}>
-                {'  '}
-                {r.resetServings}
-              </ThemedText>
-            </ThemedText>
-          </Pressable>
-        )}
-      </View>
-      <View style={[styles.stepper, { backgroundColor: theme.backgroundElement }]}>
-        <StepButton label="−" accessibilityLabel={r.fewerServings} target={less} onChange={onChange} />
-        <ThemedText type="smallBold" style={styles.value} accessibilityLiveRegion="polite">
-          {label}
-        </ThemedText>
-        <StepButton label="+" accessibilityLabel={r.moreServings} target={more} onChange={onChange} />
-      </View>
+    <View style={[styles.stepper, { backgroundColor: theme.backgroundElement }]}>
+      <StepButton label="−" accessibilityLabel={r.fewerServings} target={less} onChange={onChange} />
+      <ThemedText type="smallBold" style={styles.value} accessibilityLiveRegion="polite">
+        {label}
+      </ThemedText>
+      <StepButton label="+" accessibilityLabel={r.moreServings} target={more} onChange={onChange} />
     </View>
+  );
+}
+
+/** "Gốc: 4 người · Đặt lại", once the servings were changed. */
+export function OriginalServings({ base, factor, onChange }: Props) {
+  const r = useT().recipes;
+  if (factor === 1) return null;
+  return (
+    <Pressable onPress={() => onChange(1)} accessibilityRole="button" hitSlop={6}>
+      <ThemedText type="small" themeColor="textSecondary">
+        {r.originalServings(base ? r.servings(base) : '×1')}
+        <ThemedText type="smallBold">
+          {'  '}
+          {r.resetServings}
+        </ThemedText>
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -94,27 +95,19 @@ function StepButton({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  flex: {
-    flex: 1,
-  },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: Radius.input,
+    borderRadius: Radius.pill,
   },
   step: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
   value: {
-    minWidth: 72,
+    minWidth: 56,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },

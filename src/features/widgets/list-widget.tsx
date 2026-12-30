@@ -8,7 +8,6 @@ import {
   paddingAll,
   width,
 } from '@expo/ui/jetpack-compose/modifiers';
-import type { WidgetEnvironment } from 'expo-widgets';
 
 import type { ListWidgetProps } from './widget-types';
 
@@ -20,12 +19,9 @@ import type { ListWidgetProps } from './widget-types';
  * above are provided there as globals; the imports are only for types. Colors repeat the app's
  * theme (src/constants/theme.ts) for the same reason.
  */
-export function ListWidget(props: ListWidgetProps, environment: WidgetEnvironment) {
+export function ListWidget(props: ListWidgetProps) {
   'widget';
-  const dark = environment.colorScheme === 'dark';
-  const c = dark
-    ? { bg: '#241F3E', text: '#F3ECFF', muted: '#B3A9CF', accent: '#FFB48A', onAccent: '#1A1630' }
-    : { bg: '#FFFAF4', text: '#2E2541', muted: '#76697F', accent: '#B5502F', onAccent: '#FFFAF4' };
+  const c = { bg: '#000000', text: '#FFFFFF', muted: '#A6A5AB', accent: '#FFFFFF', onAccent: '#000000' };
 
   return (
     <Column modifiers={[fillMaxSize(), cornerRadius(20), background(c.bg), paddingAll(14)]}>

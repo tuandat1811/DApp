@@ -111,7 +111,7 @@ export function TodoDetail({ todo, today, onClose }: Props) {
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.common.close} />
-        <ThemedView style={styles.sheet}>
+        <ThemedView outlined style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
               <ThemedText themeColor="textSecondary">{t.common.cancel}</ThemedText>

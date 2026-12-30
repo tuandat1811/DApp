@@ -59,7 +59,7 @@ export function BarcodeCamera({ paused, onCode }: Props) {
       {/* Where to hold the barcode. */}
       <View
         pointerEvents="none"
-        style={[styles.guide, { borderColor: paused ? theme.textSecondary : theme.bulbAlt }]}
+        style={[styles.guide, { borderColor: paused ? theme.textSecondary : '#FFFFFF' }]}
       />
     </View>
   );

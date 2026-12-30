@@ -1,12 +1,14 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { Fonts } from '@/constants/theme';
+import { useShoppingCount } from '@/features/shopping/shopping-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
 export default function AppTabs() {
   const colors = useTheme();
   const t = useT();
+  const { data: toBuy } = useShoppingCount();
 
   return (
     <NativeTabs
@@ -31,7 +33,8 @@ export default function AppTabs() {
 
       <NativeTabs.Trigger name="shopping">
         <NativeTabs.Trigger.Label>{t.tabs.shopping}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="cart" md="shopping_cart" />
+        <NativeTabs.Trigger.Icon sf="basket" md="shopping_basket" />
+        {toBuy > 0 && <NativeTabs.Trigger.Badge>{String(toBuy)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="recipes">

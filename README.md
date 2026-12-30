@@ -56,14 +56,17 @@ src/
 2. Chạy `npm run db:generate` để sinh migration mới trong `src/db/migrations/`.
 3. Mở lại app: migration tự chạy lúc khởi động (`useMigrations` trong `src/app/_layout.tsx`).
 
-## Giao diện: "Night desk"
+## Giao diện
 
-Lấy cảm hứng từ một góc bàn học ban đêm dưới dây đèn nháy. Màu và font nằm ở `src/constants/theme.ts`.
+Bố cục tham khảo app iOS [Artichoke](https://apps.apple.com/app/id6823972246): tiêu đề gọn, lưới ảnh, danh sách phẳng. App luôn nền đen chữ trắng, không theo chế độ sáng/tối của máy (`src/hooks/use-color-scheme.ts`). Màu và font nằm ở `src/constants/theme.ts`.
 
-- **Bảng đầu trang**: mỗi màn hình mở đầu bằng một ô cửa sổ đêm màu tím than, có dây đèn nháy võng xuống và một mẩu băng dính washi màu oải hương (`src/components/scene-header.tsx`). Đây là điểm nhấn duy nhất, các phần còn lại giữ đơn giản.
-- **Màu sáng (hoàng hôn)**: nền kem `#FBF2E8`, thẻ `#FFFAF4`, chữ tím mận `#2E2541`, nút màu đất nung `#B5502F`.
-- **Màu tối (đêm khuya)**: nền tím đậm `#1A1630`, thẻ `#241F3E`, chữ oải hương nhạt, nút màu đào ánh đèn `#FFB48A`.
-- **Font**: Baloo 2 (tiêu đề, chữ tròn) và Nunito (chữ nội dung). Cả hai đều hỗ trợ dấu tiếng Việt và được tải trong `src/app/_layout.tsx`.
+- **Đầu trang** (`src/components/screen-header.tsx`): tiêu đề bên trái, nút tròn bên phải, hẹn giờ đang chạy ở dưới.
+- **Công việc**: dải ngày (`src/features/todos/day-strip.tsx`), dấu chấm là ngày có việc.
+- **Công thức, Khám phá**: lưới ảnh (`src/features/recipes/recipe-tile.tsx`); món chưa có ảnh hiện ô trống có icon.
+- **Danh sách**: hàng phẳng, tiêu đề nhóm chữ hoa (`section-heading.tsx`), ô thêm món ở dòng đầu (`add-row.tsx`).
+- **Thanh tab**: bản web là thanh nổi chỉ có icon (`app-tabs.web.tsx`); điện thoại dùng thanh tab của hệ thống.
+- **Icon** (`src/components/icon.tsx`): điện thoại dùng `expo-symbols`; bản web vẽ SVG trong `icon.web.tsx` vì font icon nặng khoảng 1 MB. Thêm icon thì thêm ở cả hai file.
+- **Font**: Nunito, có dấu tiếng Việt, được tải trong `src/app/_layout.tsx`.
 
 ## Ghi chú kỹ thuật
 

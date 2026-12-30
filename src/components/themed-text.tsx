@@ -21,21 +21,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
   },
-  /** Page titles on the header panel. */
+  /** Page titles. */
   display: {
     fontFamily: Fonts.display,
-    fontSize: 36,
-    lineHeight: 44,
+    fontSize: 26,
+    lineHeight: 34,
   },
   title: {
     fontFamily: Fonts.display,
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 32,
   },
   subtitle: {
-    fontFamily: Fonts.displaySemiBold,
-    fontSize: 20,
-    lineHeight: 28,
+    fontFamily: Fonts.display,
+    fontSize: 18,
+    lineHeight: 26,
   },
   small: {
     fontFamily: Fonts.body,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Spacing } from '@/constants/theme';
 import type { Todo } from '@/db/schema';
@@ -76,9 +77,7 @@ export function TodoItem({ todo, day, today }: Props) {
         accessibilityRole="button"
         accessibilityLabel={t.common.delete}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-        <ThemedText type="small" themeColor="textSecondary">
-          ✕
-        </ThemedText>
+        <Icon name="close" size={16} color={theme.textSecondary} />
       </Pressable>
 
       {open && <TodoDetail todo={todo} today={today} onClose={() => setOpen(false)} />}

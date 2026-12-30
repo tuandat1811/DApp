@@ -1,4 +1,5 @@
-import { and, asc, eq, lt, or } from 'drizzle-orm';
+import { and, asc, eq, lt, or, sql } from 'drizzle-orm';
+import { useDbQuery } from '@/db/use-db-query';
 import { useLiveQuery } from '@/db/use-live-query';
 
 import { getDb } from '@/db/client';
@@ -21,6 +22,22 @@ export function useTodosForDay(day: DateKey, today: DateKey) {
   return useLiveQuery(
     getDb().select().from(todos).where(where).orderBy(asc(todos.done), asc(todos.dueDate), asc(todos.id)),
     [day, includeOverdue],
+  );
+}
+
+/** Which days have to-dos: 'open' while something is left to do, 'done' when all are ticked. */
+export function useTodoDays() {
+  return useDbQuery(
+    async () => {
+      const rows = await getDb()
+        .select({ day: todos.dueDate, open: sql<number>`sum(${todos.done} = 0)` })
+        .from(todos)
+        .groupBy(todos.dueDate);
+      return Object.fromEntries(rows.map((r) => [r.day, r.open > 0 ? 'open' : 'done'] as const));
+    },
+    [],
+    ['todos'],
+    {} as { [day: DateKey]: 'open' | 'done' },
   );
 }
 

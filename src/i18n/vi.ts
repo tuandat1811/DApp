@@ -10,7 +10,6 @@ export const vi = {
     save: 'Lưu',
     saving: 'Đang lưu…',
     add: 'Thêm',
-    addNew: '+ Thêm',
     edit: 'Sửa',
     delete: 'Xoá',
     all: 'Tất cả',
@@ -31,6 +30,8 @@ export const vi = {
   },
   date: {
     weekdays: ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'],
+    /** Above each day of the day strip. */
+    weekdaysShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     today: 'Hôm nay',
     tomorrow: 'Ngày mai',
     yesterday: 'Hôm qua',
@@ -54,7 +55,6 @@ export const vi = {
     en: 'English',
   },
   settings: {
-    button: '⚙',
     title: 'Cài đặt',
     backup: 'Sao lưu dữ liệu',
     backupHint:
@@ -126,9 +126,7 @@ export const vi = {
   },
   todos: {
     doneCount: (done: number, total: number) => `Xong ${done}/${total}`,
-    previousDay: 'Ngày trước',
-    nextDay: 'Ngày sau',
-    empty: 'Chưa có việc nào cho ngày này. Thêm việc ở ô bên dưới.',
+    empty: 'Chưa có việc nào cho ngày này. Thêm việc ở ô bên trên.',
     placeholder: 'Thêm việc cần làm…',
     openHint: 'Mở chi tiết để sửa hoặc chuyển ngày',
     carriedFrom: (date: string) => `Từ ${date}`,
@@ -164,7 +162,7 @@ export const vi = {
     soonCount: (n: number) => `${n} món sắp hết hạn`,
     filterAll: (n: number) => `Tất cả ${n}`,
     filterExpiring: (n: number) => `Sắp hết hạn ${n}`,
-    empty: 'Tủ đang trống. Bấm "+ Thêm" để ghi lại những gì bạn có.',
+    empty: 'Tủ đang trống. Bấm nút + ở góc trên để ghi lại những gì bạn có.',
     emptyFilter: 'Không có món nào ở đây.',
     viewExpiring: 'Xem',
     locations: {
@@ -219,7 +217,8 @@ export const vi = {
     putAwayNotice: (n: number) =>
       `Đã cất ${n} món vào tủ lạnh. Vào tab Tủ lạnh để thêm hạn sử dụng.`,
     empty:
-      'Chưa cần mua gì. Thêm món ở ô bên dưới, hoặc bấm "Thêm món còn thiếu vào Đi chợ" trong một công thức.',
+      'Chưa cần mua gì. Thêm món ở ô bên trên, hoặc bấm nút giỏ "Thêm … món" trong một công thức.',
+    recipesInList: 'Món sẽ nấu',
     inBasket: (n: number) => `Trong giỏ (${n})`,
     putAway: (n: number) => `Cất ${n} món vào tủ lạnh`,
     placeholder: 'Thêm món, vd. 500 g thịt bò',
@@ -231,13 +230,13 @@ export const vi = {
     back: '‹ Công thức',
     count: (n: number) => `${n} món trong sổ`,
     emptySubtitle: 'Sổ công thức đang trống',
+    search: 'Tìm món',
     searchPlaceholder: 'Tìm món (gõ không dấu cũng được)',
-    filterFavorite: '★ Yêu thích',
+    filterFavorite: 'Yêu thích',
     filterReady: (n: number) => `Nấu được ngay ${n}`,
-    empty: 'Chưa có công thức nào. Bấm "+ Thêm" để ghi món đầu tiên.',
+    empty: 'Chưa có công thức nào. Bấm nút + ở góc trên để ghi món đầu tiên.',
     noMatch: 'Không có món nào khớp.',
     servings: (n: number) => `${n} người`,
-    servingsLabel: 'Khẩu phần',
     times: (n: string) => `×${n}`,
     originalServings: (text: string) => `Gốc: ${text}`,
     resetServings: 'Đặt lại',
@@ -264,6 +263,9 @@ export const vi = {
     optionalTag: '(tuỳ chọn)',
     addedToShopping: 'Đã thêm vào Đi chợ · Xem danh sách ›',
     addMissing: (n: number) => `Thêm ${n} món còn thiếu vào Đi chợ`,
+    /** The same button beside the servings, where there is little room. */
+    addMissingShort: (n: number) => `Thêm ${n} món`,
+    viewShopping: 'Xem Đi chợ',
     steps: 'Cách làm',
     noSteps: 'Chưa ghi các bước.',
     fromMealDb: 'Lấy từ TheMealDB · ',
